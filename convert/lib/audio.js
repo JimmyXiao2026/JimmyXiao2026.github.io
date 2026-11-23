@@ -101,6 +101,58 @@ export async function encodeMp3(channels, sampleRate, kbps, onProgress) {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
+/** 在 Worker 里编码 MP3：不卡界面，批量时还能多首并行 */
+export function encodeMp3InWorker(channels, sampleRate, kbps, onProgress) {
+  return new Promise((resolve, reject) => {
+    let worker;
+    try {
+      worker = new Worker(new URL('./mp3-worker.js', import.meta.url));
+    } catch (err) {
+      reject(err);
+      return;
+    }
+
+    let settled = false;
+    const finish = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      try { worker.terminate(); } catch { /* ignore */ }
+      fn(value);
+    };
+
+    worker.onmessage = (event) => {
+      const msg = event.data || {};
+      if (msg.type === 'ready') {
+        const left = channels[0].slice();
+        const right = channels.length > 1 ? channels[1].slice() : null;
+        const transfer = [left.buffer];
+        if (right) transfer.push(right.buffer);
+        worker.postMessage({
+          type: 'encode', sampleRate, kbps, mono: !right, left, right,
+        }, transfer);
+      } else if (msg.type === 'progress') {
+        if (onProgress) onProgress(msg.value);
+      } else if (msg.type === 'done') {
+        finish(resolve, new Uint8Array(msg.buffer));
+      } else if (msg.type === 'error') {
+        finish(reject, new Error(msg.message || 'MP3 编码失败'));
+      }
+    };
+    worker.onerror = (err) => finish(reject, new Error((err && err.message) || 'MP3 Worker 出错'));
+    worker.postMessage({ type: 'init', urls: LIBS.lame });
+  });
+}
+
+/** 优先用 Worker 编码，失败就退回主线程实现 */
+export async function encodeMp3Async(channels, sampleRate, kbps, onProgress) {
+  try {
+    return await encodeMp3InWorker(channels, sampleRate, kbps, onProgress);
+  } catch (err) {
+    console.warn('Worker 编码失败，改用主线程：', err);
+    return encodeMp3(channels, sampleRate, kbps, onProgress);
+  }
+}
+
 /* ------------------------------------------------------------------ 小工具 */
 
 function fmtKhz(rate) {
@@ -120,6 +172,15 @@ function fmtDuration(sec) {
 function fmtBitrate(bps) {
   if (!bps || !Number.isFinite(bps)) return '—';
   return Math.round(bps / 1000) + ' kbps';
+}
+
+/** 把浏览器的内存分配失败翻译成人话 */
+function friendlyError(err) {
+  const message = String((err && err.message) || err || '');
+  if (err && err.name === 'RangeError' && /allocation/i.test(message)) {
+    return '内存不足：浏览器分配不出这么大的缓冲区。请换小一点的文件、先关掉其他标签页，或改用批量分批处理';
+  }
+  return message || '未知错误';
 }
 
 /* ---------------- M4A（AAC + MP4 封装） ---------------- */
@@ -142,7 +203,7 @@ async function loadMp4Muxer() {
   throw new Error('MP4 封装库加载失败（首次使用需要联网）');
 }
 
-async function encodeM4a(audioBuffer, kbps, onProgress) {
+export async function encodeM4a(audioBuffer, kbps, onProgress) {
   if (typeof AudioEncoder === 'undefined') throw new Error('当前浏览器不支持 AAC 编码');
   const { Muxer, ArrayBufferTarget } = await loadMp4Muxer();
 
@@ -815,7 +876,7 @@ export function initAudio() {
       requestAnimationFrame(draw);
     } catch (err) {
       ui.status.textContent = '';
-      showError(ui.notice, new Error('无法读取这个音频：' + (err.message || err)));
+      showError(ui.notice, new Error('无法读取这个音频：' + friendlyError(err)));
     } finally {
       if (ui.importBox) ui.importBox.hidden = true;
       ui.drop.classList.remove('busy');
@@ -932,7 +993,7 @@ export function initAudio() {
           ui.bar.style.width = '100%';
         } else if (format === 'mp3') {
           const kbps = Number(ui.bitrate.value) || 192;
-          const mp3 = await encodeMp3(channels, sampleRate, kbps, (p) => {
+          const mp3 = await encodeMp3Async(channels, sampleRate, kbps, (p) => {
             ui.bar.style.width = Math.round(p * 100) + '%';
           });
           bytes = writeMp3Tags(mp3, writeTags);
@@ -982,7 +1043,7 @@ export function initAudio() {
       toast('导出完成 · ' + fmtBytes(bytes.length), 'ok');
     } catch (err) {
       console.error(err);
-      showError(ui.notice, err);
+      showError(ui.notice, new Error(friendlyError(err)));
       ui.status.textContent = '';
     } finally {
       setBusy(ui.run, false);

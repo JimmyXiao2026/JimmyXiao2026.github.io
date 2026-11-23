@@ -193,9 +193,8 @@ function artistsOf(meta) {
  * @returns {{audio: Uint8Array, format: 'flac'|'mp3', metadata: object, cover: {bytes: Uint8Array, mime: string}|null}}
  */
 export function parseNcm(input) {
-  const src = input instanceof Uint8Array ? input : new Uint8Array(input);
-  const bytes = new Uint8Array(src.length);
-  bytes.set(src);
+  // 不复制整份输入：只读地解析，音频/封面各自 slice 出独立内存，省掉一份 60+ MB 的拷贝
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (!isNcm(bytes)) throw new Error('不是网易云音乐 .ncm 文件');
 
   let off = 10; // magic(8) + 2 字节

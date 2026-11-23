@@ -3,6 +3,7 @@
 import { $, $$, toast } from './lib/ui.js';
 import { initImage } from './lib/image.js';
 import { initVideo } from './lib/video.js';
+import { initMerge } from './lib/merge.js';
 import { initAnim } from './lib/anim.js';
 import { initAudio } from './lib/audio.js';
 import { initNcmBatch } from './lib/ncm-batch.js';
@@ -11,7 +12,7 @@ import { initFavicon } from './lib/favicon.js';
 
 const TABS = {
   image: { init: initImage, title: '图片转换' },
-  video: { init: initVideo, title: '视频转码' },
+  video: { init: () => { initVideo(); initMerge(); }, title: '视频转码与合并' },
   anim: { init: initAnim, title: '视频与动图互转' },
   audio: { init: () => { initAudio(); initNcmBatch(); }, title: '音频转换与批量' },
   doc: { init: initDoc, title: '文档与 PDF 互转' },

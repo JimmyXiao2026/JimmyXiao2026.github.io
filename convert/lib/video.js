@@ -2,9 +2,12 @@
    输入取决于浏览器解码能力；输出 WebM(VP9/VP8) 或 MP4(H.264，若浏览器支持录制) */
 
 import {
-  $, RATIOS, appendMeta, bindDrop, clamp, clearNode, computeGeometry, detectVideoFps,
+  $, RATIOS, appendMeta, baseName, bindDrop, clamp, clearNode, computeGeometry, detectVideoFps,
   download, fillSelect, fmtBytes, fmtTime, mimeExt, pickMime, showError, toast,
 } from './ui.js';
+import { encodeMp3Async, encodeM4a, encodeWav } from './audio.js';
+import { writeMp3Tags, writeWavTags, writeMp4Tags } from './audio-meta.js';
+import { encodeOggOpus } from './ogg-opus.js';
 
 const FORMATS = [
   { mime: 'video/webm;codecs=vp9,opus', label: 'WebM · VP9（推荐）' },
@@ -30,6 +33,10 @@ export function initVideo() {
     clear: $('[data-clear]', root),
     previewWrap: $('#video-preview', root),
     video: $('#video-el', root),
+    audioBox: $('#video-audio-box', root),
+    audioFormat: $('#vid-audio-format', root),
+    audioBtn: $('#run-video-audio', root),
+    audioStatus: $('#status-video-audio', root),
     settings: $('#settings-video', root),
     format: $('#vid-format', root),
     ratio: $('#vid-ratio', root),
@@ -60,6 +67,7 @@ export function initVideo() {
   let sourceH = 0;
   let sourceFps = 0;
   let duration = 0;
+  let currentFile = null;
   let output = null;
   let recording = null;   // { recorder, canvas, stream, raf, chunks, mime }
 
@@ -177,9 +185,11 @@ export function initVideo() {
 
       ui.name.textContent = file.name;
       ui.meta.textContent = `${sourceW}×${sourceH} · ${fmtTime(duration)} · ${fmtBytes(file.size)}`;
+      currentFile = file;
       ui.fileinfo.hidden = false;
       ui.previewWrap.hidden = false;
       ui.settings.hidden = false;
+      ui.audioBox.hidden = false;
       ui.drop.hidden = true;
       ui.w.value = String(sourceW);
       ui.h.value = String(sourceH);
@@ -199,6 +209,9 @@ export function initVideo() {
     if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
     ui.video.removeAttribute('src');
     ui.video.load();
+    currentFile = null;
+    ui.audioBox.hidden = true;
+    ui.audioStatus.textContent = '';
     sourceW = sourceH = duration = sourceFps = 0;
     ui.fpsHint.textContent = '';
     ui.bar.style.width = '0%';
@@ -408,6 +421,64 @@ export function initVideo() {
     v.onended = () => {
       if (recording) stopRecording(false);
     };
+  });
+
+  /* ---------------- 只导出音频 ---------------- */
+
+  ui.audioBtn.addEventListener('click', async () => {
+    if (!currentFile) return;
+    const format = ui.audioFormat.value;
+    let ac = null;
+    ui.audioBtn.disabled = true;
+    ui.audioStatus.textContent = '正在读取音轨…';
+    clearNode(ui.notice);
+
+    try {
+      const bytes = new Uint8Array(await currentFile.arrayBuffer());
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      ac = new AudioCtx();
+      let buffer;
+      try {
+        buffer = await ac.decodeAudioData(bytes.slice().buffer);
+      } catch {
+        throw new Error('这个视频的音轨解码失败：可能没有音轨，或编码不被支持');
+      }
+      if (!buffer || !buffer.length) throw new Error('这个文件里没有音频轨道');
+
+      const channels = [];
+      for (let c = 0; c < buffer.numberOfChannels; c += 1) channels.push(buffer.getChannelData(c));
+      const tags = { title: baseName(currentFile.name), artist: '', album: '', pictures: [] };
+
+      let out;
+      let ext = format;
+      if (format === 'mp3') {
+        ui.audioStatus.textContent = '正在编码 MP3…';
+        out = writeMp3Tags(await encodeMp3Async(channels, buffer.sampleRate, 320), tags);
+      } else if (format === 'wav') {
+        ui.audioStatus.textContent = '正在写入 WAV…';
+        out = writeWavTags(encodeWav(channels, buffer.sampleRate), tags);
+      } else if (format === 'm4a') {
+        ui.audioStatus.textContent = '正在编码 M4A…';
+        out = writeMp4Tags(await encodeM4a(buffer, 192), tags);
+      } else {
+        ui.audioStatus.textContent = '正在编码 OGG…';
+        out = await encodeOggOpus(buffer, { bitrate: 160000, tags, pictures: [] });
+      }
+
+      const mime = format === 'mp3' ? 'audio/mpeg'
+        : format === 'wav' ? 'audio/wav'
+          : format === 'm4a' ? 'audio/mp4' : 'audio/ogg';
+      download(new Blob([out], { type: mime }), `${baseName(currentFile.name)}.${ext}`);
+      ui.audioStatus.textContent = '已导出 · ' + fmtBytes(out.length);
+      toast('音频已导出', 'ok');
+    } catch (err) {
+      console.error(err);
+      ui.audioStatus.textContent = '';
+      showError(ui.notice, err);
+    } finally {
+      ui.audioBtn.disabled = false;
+      if (ac) { try { await ac.close(); } catch { /* ignore */ } }
+    }
   });
 
   ui.download.addEventListener('click', () => {

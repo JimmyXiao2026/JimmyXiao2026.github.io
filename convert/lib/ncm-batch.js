@@ -9,14 +9,15 @@
  */
 
 import {
-  $, clearNode, download, fmtBytes, loadScript, LIBS, setBusy, showError, toast,
+  $, clearNode, download, fmtBytes, setBusy, showError, toast,
 } from './ui.js';
 import { isNcm, parseNcm } from './ncm.js';
 import {
   writeFlacTags, writeMp3Tags, writeWavTags, readAudioTags, sniffFormat,
 } from './audio-meta.js';
-import { encodeMp3 } from './audio.js';
+import { encodeMp3Async } from './audio.js';
 import { encodeOggOpus } from './ogg-opus.js';
+import { ZipWriter, pickZipTarget } from './zip-stream.js';
 
 const MP3_KBPS = 320;
 const AUDIO_EXT = ['ncm', 'flac', 'mp3', 'wav', 'ogg', 'oga', 'opus', 'm4a', 'aac'];
@@ -37,14 +38,24 @@ function contextFor(rate) {
   return contexts.get(key);
 }
 
-function safeName(raw) {
-  const cleaned = String(raw || '')
-    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^\.+/, '')
-    .slice(0, 120);
-  return cleaned || '未命名';
+const BAD_CHARS = /[\\/:*?"<>|\u0000-\u001f]/g;
+const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+
+/**
+ * @param {string} raw
+ * @param {boolean} ntfs 开启后按 NTFS 规则：非法字符换成空格、去掉结尾的点和空格、避开保留名
+ */
+function safeName(raw, ntfs) {
+  let name = String(raw || '');
+  if (ntfs) {
+    name = name.replace(BAD_CHARS, ' ');
+    name = name.replace(/[. ]+$/g, '');
+    if (RESERVED.test(name.trim())) name = name.trim() + '_';
+  } else {
+    name = name.replace(BAD_CHARS, '_');
+  }
+  name = name.replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 120);
+  return name || '未命名';
 }
 
 async function pictureSize(pic) {
@@ -135,6 +146,7 @@ export function initNcmBatch() {
     format: $('#ncm-format', panel),
     nameMode: $('#ncm-name', panel),
     hint: $('#ncm-hint', panel),
+    ntfs: $('#ncm-ntfs', panel),
     rows: $('#ncm-rows', panel),
     run: $('#run-ncm', panel),
     clear: $('#clear-ncm', panel),
@@ -267,142 +279,204 @@ export function initNcmBatch() {
   });
   ui.format.dispatchEvent(new Event('change'));
 
+  // 并行度：核心数够就同时处理 2 个文件；单曲特别大时退回串行，避免内存爆掉
+  function pickConcurrency() {
+    if (!items.length) return 1;
+    const avg = items.reduce((sum, item) => sum + item.file.size, 0) / items.length;
+    const cores = navigator.hardwareConcurrency || 4;
+    const mem = navigator.deviceMemory || 8; // GB，Safari/Firefox 可能没有
+    if (avg > 120 * 1024 * 1024) return 1;
+    if (mem <= 4) return 1;
+    return cores >= 4 ? 2 : 1;
+  }
+
+  function friendlyError(err) {
+    const message = String((err && err.message) || err || '');
+    if (err && err.name === 'RangeError' && /allocation/i.test(message)) {
+      return '内存不足：浏览器分配不出这么大的缓冲区。请减少一次处理的文件数、关掉其他标签页，或分批转换';
+    }
+    return message || '未知错误';
+  }
+
+  async function processItem(item, shared) {
+    const { zip, used, format, zipCtx } = shared;
+    let bytes = new Uint8Array(await item.file.arrayBuffer());
+
+    let sourceFormat = '';
+    let audioBytes = bytes;
+    let title = '';
+    let artist = '';
+    let album = '';
+    let pictures = [];
+
+    if (isNcm(bytes)) {
+      const ncm = parseNcm(bytes);
+      bytes = null; // 解出独立音频后立刻放开原始 NCM，省一份内存
+      sourceFormat = ncm.format;
+      audioBytes = ncm.audio;
+      title = ncm.metadata.title || '';
+      artist = ncm.metadata.artist || '';
+      album = ncm.metadata.album || '';
+      if (ncm.cover) pictures = [{ type: 3, bytes: ncm.cover.bytes, mime: ncm.cover.mime }];
+    } else {
+      sourceFormat = sniffFormat(bytes, item.file.name);
+      if (!sourceFormat) throw new Error('无法识别音频格式');
+      const info = readAudioTags(bytes, item.file.name);
+      title = info.title;
+      artist = info.artist;
+      album = info.album;
+      pictures = info.pictures || [];
+    }
+
+    const tags = { title, artist, album, pictures: await normalizePictures(pictures) };
+    let out = null;
+    let ext = sourceFormat;
+    let note = '';
+
+    if (format === 'auto') {
+      if (sourceFormat === 'flac') { out = writeFlacTags(audioBytes, tags); ext = 'flac'; }
+      else if (sourceFormat === 'mp3') { out = writeMp3Tags(audioBytes, tags); ext = 'mp3'; }
+      else if (sourceFormat === 'wav') { out = writeWavTags(audioBytes, tags); ext = 'wav'; }
+      else { out = audioBytes; ext = sourceFormat; note = '原样复制（该格式暂不改写标签）'; }
+    } else if (format === 'flac') {
+      if (sourceFormat === 'flac') { out = writeFlacTags(audioBytes, tags); ext = 'flac'; }
+      else if (sourceFormat === 'wav') { out = writeWavTags(audioBytes, tags); ext = 'wav'; note = '无损源，保留 WAV'; }
+      else {
+        out = sourceFormat === 'mp3' ? writeMp3Tags(audioBytes, tags) : audioBytes;
+        ext = sourceFormat;
+        note = '源为有损格式，无法转 FLAC，已保留原格式';
+      }
+    } else if (format === 'mp3') {
+      if (sourceFormat === 'mp3') { out = writeMp3Tags(audioBytes, tags); ext = 'mp3'; }
+      else {
+        const probe = sourceFormat === 'flac' ? readAudioTags(audioBytes, item.file.name) : null;
+        const rate = (probe && probe.sampleRate) || 0;
+        const encRate = !rate || rate > 48000 ? 48000 : rate;
+        const decoded = await decodeBytes(audioBytes, encRate);
+        const channels = [];
+        for (let c = 0; c < decoded.numberOfChannels; c += 1) channels.push(decoded.getChannelData(c));
+        out = writeMp3Tags(await encodeMp3Async(channels, decoded.sampleRate, MP3_KBPS), tags);
+        ext = 'mp3';
+        note = `转码 ${MP3_KBPS} kbps`;
+      }
+    } else if (format === 'ogg') {
+      const decoded = await decodeBytes(audioBytes, 0);
+      const channels = [];
+      for (let c = 0; c < decoded.numberOfChannels; c += 1) channels.push(decoded.getChannelData(c));
+      const audioBuffer = zipCtx.createBuffer(channels.length, channels[0].length, decoded.sampleRate);
+      channels.forEach((data, c) => audioBuffer.copyToChannel(data, c));
+      out = await encodeOggOpus(audioBuffer, {
+        bitrate: 160000,
+        tags,
+        pictures: tags.pictures,
+      });
+      ext = 'ogg';
+      note = 'Ogg Opus 160 kbps';
+    } else {
+      throw new Error('不支持的导出格式');
+    }
+
+    const artistText = String(artist || '').replace(/\s*\/\s*/g, ', ');
+    const fallback = item.file.name.replace(/\.[^.]+$/, '');
+    const mode = ui.nameMode ? ui.nameMode.value : 'keep';
+    let base = fallback;
+    if (mode === 'title') base = title || fallback;
+    else if (mode === 'artist-title') base = [artistText, title].filter(Boolean).join(' - ') || fallback;
+    else if (mode === 'title-artist') base = [title, artistText].filter(Boolean).join(' - ') || fallback;
+    base = safeName(base, !!shared.ntfs);
+
+    const name = uniqueName(used, base, ext);
+    await zip.add(name, out);
+    return { name, size: out.length, note };
+  }
+
+  function uniqueName(used, base, ext) {
+    let name = `${base}.${ext}`;
+    let seq = 2;
+    while (used.has(name)) name = `${base} (${seq++}).${ext}`;
+    used.add(name);
+    return name;
+  }
+
   async function run() {
     if (!items.length) return;
+
+    const format = ui.format.value;
+    const ntfs = !!(ui.ntfs && ui.ntfs.checked);
+    const total = items.length;
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+    const zipName = `convert-${stamp}.zip`;
+
+    // 必须在点击的同一任务里挑保存位置（File System Access 需要用户激活）
+    let target;
+    try {
+      target = await pickZipTarget(zipName);
+    } catch (err) {
+      showError(ui.notice, new Error(friendlyError(err)));
+      return;
+    }
+    if (!target) return; // 用户取消
+
     setBusy(ui.run, true, '处理中…');
     clearNode(ui.notice);
     ui.progress.hidden = false;
     ui.bar.style.width = '0%';
 
-    const format = ui.format.value;
-    const total = items.length;
+    const zip = new ZipWriter(target.sink);
+    const used = new Set();
+    const shared = { zip, used, format, ntfs, zipCtx: contextFor(0) };
     let ok = 0;
     let failed = 0;
+    let done = 0;
 
     try {
-      if (!window.JSZip) await loadScript(LIBS.jszip);
-      if (!window.JSZip) throw new Error('ZIP 组件加载失败（首次需要联网加载一次）');
-      const zip = new window.JSZip();
-      const used = new Set();
-      const zipCtx = contextFor(0);
+      const concurrency = pickConcurrency();
+      let nextIndex = 0;
 
-      for (let index = 0; index < items.length; index += 1) {
-        const item = items[index];
-        setState(item, 'run', '处理中…');
-        ui.status.textContent = `${index + 1} / ${total}`;
-        try {
-          const bytes = new Uint8Array(await item.file.arrayBuffer());
-          let sourceFormat = '';
-          let audioBytes = bytes;
-          let title = '';
-          let artist = '';
-          let album = '';
-          let pictures = [];
-
-          if (isNcm(bytes)) {
-            const ncm = parseNcm(bytes);
-            sourceFormat = ncm.format;
-            audioBytes = ncm.audio;
-            title = ncm.metadata.title || '';
-            artist = ncm.metadata.artist || '';
-            album = ncm.metadata.album || '';
-            if (ncm.cover) pictures = [{ type: 3, bytes: ncm.cover.bytes, mime: ncm.cover.mime }];
-          } else {
-            sourceFormat = sniffFormat(bytes, item.file.name);
-            if (!sourceFormat) throw new Error('无法识别音频格式');
-            const info = readAudioTags(bytes, item.file.name);
-            title = info.title;
-            artist = info.artist;
-            album = info.album;
-            pictures = info.pictures || [];
+      const runner = async () => {
+        for (;;) {
+          const index = nextIndex;
+          nextIndex += 1;
+          if (index >= items.length) return;
+          const item = items[index];
+          setState(item, 'run', '处理中…');
+          try {
+            const result = await processItem(item, shared);
+            setState(item, 'ok', `✓ ${result.name} · ${fmtBytes(result.size)}${result.note ? ' · ' + result.note : ''}`);
+            ok += 1;
+          } catch (err) {
+            console.error(err);
+            setState(item, 'err', '✗ ' + friendlyError(err));
+            failed += 1;
           }
-
-          const tags = { title, artist, album, pictures: await normalizePictures(pictures) };
-          let out = null;
-          let ext = sourceFormat;
-          let note = '';
-
-          if (format === 'auto') {
-            if (sourceFormat === 'flac') { out = writeFlacTags(audioBytes, tags); ext = 'flac'; }
-            else if (sourceFormat === 'mp3') { out = writeMp3Tags(audioBytes, tags); ext = 'mp3'; }
-            else if (sourceFormat === 'wav') { out = writeWavTags(audioBytes, tags); ext = 'wav'; }
-            else { out = audioBytes; ext = sourceFormat; note = '原样复制（该格式暂不改写标签）'; }
-          } else if (format === 'flac') {
-            if (sourceFormat === 'flac') { out = writeFlacTags(audioBytes, tags); ext = 'flac'; }
-            else if (sourceFormat === 'wav') { out = writeWavTags(audioBytes, tags); ext = 'wav'; note = '无损源，保留 WAV'; }
-            else {
-              out = sourceFormat === 'mp3' ? writeMp3Tags(audioBytes, tags) : audioBytes;
-              ext = sourceFormat;
-              note = '源为有损格式，无法转 FLAC，已保留原格式';
-            }
-          } else if (format === 'mp3') {
-            if (sourceFormat === 'mp3') { out = writeMp3Tags(audioBytes, tags); ext = 'mp3'; }
-            else {
-              const probe = sourceFormat === 'flac' ? readAudioTags(audioBytes, item.file.name) : null;
-              const rate = (probe && probe.sampleRate) || 0;
-              const encRate = !rate || rate > 48000 ? 48000 : rate;
-              const decoded = await decodeBytes(audioBytes, encRate);
-              const channels = [];
-              for (let c = 0; c < decoded.numberOfChannels; c += 1) channels.push(decoded.getChannelData(c));
-              out = writeMp3Tags(await encodeMp3(channels, decoded.sampleRate, MP3_KBPS), tags);
-              ext = 'mp3';
-              note = `转码 ${MP3_KBPS} kbps`;
-            }
-          } else if (format === 'ogg') {
-            const decoded = await decodeBytes(audioBytes, 0);
-            const channels = [];
-            for (let c = 0; c < decoded.numberOfChannels; c += 1) channels.push(decoded.getChannelData(c));
-            const audioBuffer = zipCtx.createBuffer(channels.length, channels[0].length, decoded.sampleRate);
-            channels.forEach((data, c) => audioBuffer.copyToChannel(data, c));
-            out = await encodeOggOpus(audioBuffer, {
-              bitrate: 160000,
-              tags,
-              pictures: tags.pictures,
-            });
-            ext = 'ogg';
-            note = 'Ogg Opus 160 kbps';
-          } else {
-            throw new Error('不支持的导出格式');
-          }
-
-          const artistText = String(artist || '').replace(/\s*\/\s*/g, ', ');
-          const fallback = item.file.name.replace(/\.[^.]+$/, '');
-          const mode = ui.nameMode ? ui.nameMode.value : 'keep';
-          let base = fallback;
-          if (mode === 'title') base = title || fallback;
-          else if (mode === 'artist-title') base = [artistText, title].filter(Boolean).join(' - ') || fallback;
-          else if (mode === 'title-artist') base = [title, artistText].filter(Boolean).join(' - ') || fallback;
-          base = safeName(base);
-          let name = `${base}.${ext}`;
-          let seq = 2;
-          while (used.has(name)) name = `${base} (${seq++}).${ext}`;
-          used.add(name);
-
-          zip.file(name, out);
-          setState(item, 'ok', `✓ ${name} · ${fmtBytes(out.length)}${note ? ' · ' + note : ''}`);
-          ok += 1;
-        } catch (err) {
-          console.error(err);
-          setState(item, 'err', '✗ ' + (err && err.message ? err.message : String(err)));
-          failed += 1;
+          done += 1;
+          ui.status.textContent = `${done} / ${total}`;
+          ui.bar.style.width = Math.round((done / total) * 90) + '%';
         }
-        ui.bar.style.width = Math.round(((index + 1) / total) * 70) + '%';
-      }
+      };
 
-      if (!ok) throw new Error(`全部 ${failed} 个文件都处理失败了`);
-
-      ui.status.textContent = '正在打包 ZIP…';
-      const blob = await zip.generateAsync(
-        { type: 'blob', compression: 'STORE' },
-        (meta) => { ui.bar.style.width = Math.round(70 + meta.percent * 0.3) + '%'; },
+      await Promise.all(
+        Array.from({ length: Math.max(1, Math.min(concurrency, items.length)) }, () => runner()),
       );
-      const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
-      download(blob, `convert-${stamp}.zip`);
-      ui.status.textContent = `完成：${ok} 个成功${failed ? `，${failed} 个失败` : ''} · ${fmtBytes(blob.size)}`;
+
+      ui.status.textContent = '正在写入 ZIP 目录…';
+      const result = await zip.close();
+      ui.bar.style.width = '100%';
+
+      if (!ok) throw new Error(`全部 ${failed} 个文件都处理失败了（没有生成有效文件）`);
+
+      if (target.mode === 'blob') {
+        download(target.toBlob(), zipName);
+        ui.status.textContent = `完成：${ok} 个成功${failed ? `，${failed} 个失败` : ''} · ${fmtBytes(result.bytes)}`;
+      } else {
+        ui.status.textContent = `完成：${ok} 个成功${failed ? `，${failed} 个失败` : ''} · 已写入 ${fmtBytes(result.bytes)}`;
+      }
       toast(`已导出 ${ok} 个文件`, 'ok');
     } catch (err) {
       console.error(err);
-      showError(ui.notice, err);
+      // 出错也要把 ZIP 收尾，避免留下一个没关闭的半成品
+      try { await zip.close(); } catch { /* ignore */ }
+      showError(ui.notice, new Error(friendlyError(err)));
       ui.status.textContent = '';
     } finally {
       setBusy(ui.run, false);
