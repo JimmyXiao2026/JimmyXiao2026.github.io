@@ -11,6 +11,31 @@
 <!-- 先判断 JS 是否可用：没有 JS 时保持现在的静态页面，有 JS 才启用入场动画 -->
 <script>document.documentElement.classList.add('js');</script>
 
+<!-- 路径路由：GitHub Pages 对不存在的路径只会返回这个 404 页，
+     所以「长链接」和「自定义跳转」要先在这里接住，再转成正常页面 -->
+<script>
+(function () {
+  var path = location.pathname;
+  var search = location.search || '';
+
+  // 长链接：/longurl/<payload> → /longurl/#<payload>
+  var long = path.match(/^\/longurl\/([^/]+)\/?$/);
+  if (long && !/^index\.html?$/i.test(long[1])) {
+    location.replace('/longurl/#' + long[1] + search);
+    return;
+  }
+
+  // 自定义跳转：/go/<别名> → /go/?to=<别名>
+  var go = path.match(/^\/go\/([^/]+)\/?$/);
+  if (go) {
+    var key = go[1];
+    try { key = decodeURIComponent(key); } catch (err) { /* 保持原样 */ }
+    location.replace('/go/?to=' + encodeURIComponent(key) + (search ? '&' + search.slice(1) : ''));
+    return;
+  }
+})();
+</script>
+
 <!-- 404 会以「任意未知路径」返回，所以资源一律用根路径引用 -->
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Sora:wght@400;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" />
 <link rel="stylesheet" href="/assets/theme.css" />

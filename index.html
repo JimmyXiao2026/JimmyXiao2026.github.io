@@ -742,7 +742,10 @@
       if (timer) clearTimeout(timer);
       if (!Array.isArray(list)) throw new Error('bad payload');
       var repos = list.filter(function (repo) {
-        return !repo.fork && repo.name !== 'JimmyXiao2026.github.io';
+        // 排除站点仓库本身，以及只放 README 的同名仓库
+        return !repo.fork
+          && repo.name !== 'JimmyXiao2026.github.io'
+          && repo.name !== 'JimmyXiao2026';
       }).slice(0, MAX_REPOS);
       if (!repos.length) throw new Error('no repos');
       renderRepos(repos);

@@ -309,6 +309,19 @@ function stripBase(path) {
   return null;
 }
 function route() {
+  // GitHub Pages 对 /longurl/<payload> 这类不存在的路径只会返回 404 页，
+  // 404.html 会把 payload 挪进 hash 再跳回 /longurl/，这里优先读 hash
+  const hash = window.location.hash;
+  if (hash.length > 1) {
+    let fromHash = hash.slice(1);
+    try {
+      fromHash = decodeURIComponent(fromHash);
+    } catch { /* keep the raw value */ }
+    if (!fromHash.startsWith('/')) fromHash = '/' + fromHash;
+    const isDeepLink = fromHash.length > 1;
+    return { isDeepLink, parsed: isDeepLink ? parseLink(fromHash) : null };
+  }
+
   let pathname = window.location.pathname;
   try {
     pathname = decodeURIComponent(pathname);
