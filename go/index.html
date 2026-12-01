@@ -87,7 +87,7 @@
 <main class="wrap">
   <div class="go-card">
     <h1 id="go-title">跳转</h1>
-    <p class="desc" id="go-desc">这个页面按 <code>redirect.ini</code> 里的别名跳转。用 <code>/go/&lt;别名&gt;</code> 或 <code>/go/?to=&lt;别名&gt;</code> 访问。</p>
+    <p class="desc" id="go-desc">这个页面按 <code>redirect.ini</code> 里的别名跳转。用 <code>/go/&lt;别名&gt;</code>、<code>/go/?to=&lt;别名&gt;</code> 或直接 <code>/&lt;别名&gt;</code> 都可以。</p>
     <p class="target" id="go-target" hidden></p>
 
     <div class="actions">
@@ -146,6 +146,8 @@
   }
 
   function safeTarget(value) {
+    // 容忍多写一个斜杠的写法：/https://example.com → https://example.com
+    if (/^\/+https?:\/\//i.test(value)) return value.replace(/^\/+/, '');
     if (/^https?:\/\//i.test(value)) return value;
     if (value.charAt(0) === '/') return value;
     return null;

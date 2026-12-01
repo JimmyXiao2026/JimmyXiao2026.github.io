@@ -12,11 +12,12 @@
 <script>document.documentElement.classList.add('js');</script>
 
 <!-- 路径路由：GitHub Pages 对不存在的路径只会返回这个 404 页，
-     所以「长链接」和「自定义跳转」要先在这里接住，再转成正常页面 -->
+     所以「长链接」「/go/别名」「根级别名」都要先在这里接住，再转成正常页面 -->
 <script>
 (function () {
   var path = location.pathname;
   var search = location.search || '';
+  var ALIAS_RE = /^[a-z0-9_-]+$/i;
 
   // 长链接：/longurl/<payload> → /longurl/#<payload>
   var long = path.match(/^\/longurl\/([^/]+)\/?$/);
@@ -25,14 +26,70 @@
     return;
   }
 
-  // 自定义跳转：/go/<别名> → /go/?to=<别名>
+  // 显式跳转页：/go/<别名> → /go/?to=<别名>
   var go = path.match(/^\/go\/([^/]+)\/?$/);
   if (go) {
-    var key = go[1];
-    try { key = decodeURIComponent(key); } catch (err) { /* 保持原样 */ }
-    location.replace('/go/?to=' + encodeURIComponent(key) + (search ? '&' + search.slice(1) : ''));
+    var goKey = go[1];
+    try { goKey = decodeURIComponent(goKey); } catch (err) { /* 保持原样 */ }
+    location.replace('/go/?to=' + encodeURIComponent(goKey) + (search ? '&' + search.slice(1) : ''));
     return;
   }
+
+  /* ---- 根级别名：/<别名> 直接按 redirect.ini 跳走 ---- */
+  // 目录少写了斜杠时兜底（GitHub Pages 一般会自己 301）
+  if (path === '/go' || path === '/longurl') {
+    location.replace(path + '/' + search);
+    return;
+  }
+
+  var seg = path.match(/^\/([a-z0-9_-]+)\/?$/i);
+  if (!seg) return;
+
+  // 别名查表要读文件，先把内容藏起来，避免闪一下 404 卡片
+  var root = document.documentElement;
+  root.classList.add('routing');
+  var timer = setTimeout(function () { root.classList.remove('routing'); }, 1600);
+
+  function finish() {
+    clearTimeout(timer);
+    root.classList.remove('routing');
+  }
+
+  function normalize(value) {
+    // 容忍多写一个斜杠的写法：/https://example.com → https://example.com
+    if (/^\/+https?:\/\//i.test(value)) return value.replace(/^\/+/, '');
+    if (/^https?:\/\//i.test(value)) return value;
+    if (value.charAt(0) === '/') return value;
+    return null;
+  }
+
+  function parseIni(text) {
+    var map = {};
+    var lines = String(text || '').split(/\r?\n/);
+    for (var i = 0; i < lines.length; i += 1) {
+      var line = lines[i].trim();
+      if (!line || line.charAt(0) === ';' || line.charAt(0) === '#') continue;
+      if (line.charAt(0) === '[' && line.charAt(line.length - 1) === ']') continue;
+      var eq = line.indexOf('=');
+      if (eq < 1) continue;
+      var key = line.slice(0, eq).trim().toLowerCase();
+      var value = line.slice(eq + 1).trim();
+      if (ALIAS_RE.test(key) && value && !map[key]) map[key] = value;
+    }
+    return map;
+  }
+
+  fetch('/redirect.ini', { cache: 'no-store' })
+    .then(function (res) { return res.ok ? res.text() : ''; })
+    .then(function (text) {
+      var target = normalize(parseIni(text)[seg[1].toLowerCase()] || '');
+      if (target) {
+        location.replace(target);
+        return;
+      }
+      finish();
+    })
+    .catch(function () { finish(); });
 })();
 </script>
 
@@ -153,6 +210,9 @@
     .wrap { padding: 24px 16px; }
     .page-404-card { padding: 40px 20px; border-radius: 22px; }
   }
+
+  /* 根级别名查表期间先藏住内容，避免闪一下 404 卡片 */
+  html.routing .wrap { visibility: hidden; }
 
   /* ============ 有 JS 才动 ============ */
 
