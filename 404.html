@@ -17,7 +17,15 @@
 (function () {
   var path = location.pathname;
   var search = location.search || '';
-  var ALIAS_RE = /^[a-z0-9_-]+$/i;
+
+  // 别名允许中文：字母（含汉字）、数字、下划线、短横线
+  // 用 new RegExp 而不是字面量，旧浏览器不支持 \p{…} 时还能退回 ASCII 规则
+  var ALIAS_RE;
+  try {
+    ALIAS_RE = new RegExp('^[\\p{L}\\p{N}_-]+$', 'u');
+  } catch (err) {
+    ALIAS_RE = /^[a-z0-9_-]+$/i;
+  }
 
   // 长链接：/longurl/<payload> → /longurl/#<payload>
   var long = path.match(/^\/longurl\/([^/]+)\/?$/);
@@ -30,7 +38,7 @@
   var go = path.match(/^\/go\/([^/]+)\/?$/);
   if (go) {
     var goKey = go[1];
-    try { goKey = decodeURIComponent(goKey); } catch (err) { /* 保持原样 */ }
+    try { goKey = decodeURIComponent(goKey); } catch (err2) { /* 保持原样 */ }
     location.replace('/go/?to=' + encodeURIComponent(goKey) + (search ? '&' + search.slice(1) : ''));
     return;
   }
@@ -42,8 +50,13 @@
     return;
   }
 
-  var seg = path.match(/^\/([a-z0-9_-]+)\/?$/i);
-  if (!seg) return;
+  var segMatch = path.match(/^\/([^/]+?)\/?$/);
+  if (!segMatch) return;
+
+  // 浏览器给的 pathname 是百分号编码的，先还原成中文再查表
+  var segName = segMatch[1];
+  try { segName = decodeURIComponent(segName); } catch (err3) { /* 保持原样 */ }
+  if (!ALIAS_RE.test(segName)) return; // 带点/特殊字符的（favicon.ico 之类）直接跳过
 
   // 别名查表要读文件，先把内容藏起来，避免闪一下 404 卡片
   var root = document.documentElement;
@@ -82,7 +95,7 @@
   fetch('/redirect.ini', { cache: 'no-store' })
     .then(function (res) { return res.ok ? res.text() : ''; })
     .then(function (text) {
-      var target = normalize(parseIni(text)[seg[1].toLowerCase()] || '');
+      var target = normalize(parseIni(text)[segName.toLowerCase()] || '');
       if (target) {
         location.replace(target);
         return;
