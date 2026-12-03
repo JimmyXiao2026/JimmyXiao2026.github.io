@@ -188,37 +188,6 @@
     margin-bottom: 30px;
   }
 
-  .suggest {
-    padding-top: 24px;
-    border-top: 1px solid var(--stroke);
-  }
-  .suggest p {
-    color: var(--text-faint);
-    font-size: 0.82rem;
-    margin-bottom: 12px;
-  }
-  .suggest-links {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .suggest-links a {
-    padding: 6px 14px;
-    border-radius: var(--radius-pill);
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--stroke);
-    color: var(--text-dim);
-    font-size: 0.82rem;
-    text-decoration: none;
-    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-  }
-  .suggest-links a:hover {
-    color: var(--text);
-    background: rgba(255, 255, 255, 0.1);
-    border-color: var(--stroke-strong);
-  }
-
   @media (max-width: 720px) {
     .wrap { padding: 24px 16px; }
     .page-404-card { padding: 40px 20px; border-radius: 22px; }
@@ -269,17 +238,6 @@
         返回主页
       </a>
     </div>
-
-    <div class="suggest">
-      <p>也可以直接去这些地方</p>
-      <div class="suggest-links">
-        <a href="/convert/">格式转换</a>
-        <a href="/apps/">应用下载</a>
-        <a href="/longurl/">链接加长器</a>
-        <a href="/sysinfo/">设备信息</a>
-        <a href="/ip/">IP 查询</a>
-      </div>
-    </div>
   </div>
 </main>
 
@@ -312,5 +270,6 @@
   })();
 </script>
 
+<script src="/assets/ban.js"></script>
 </body>
 </html>
