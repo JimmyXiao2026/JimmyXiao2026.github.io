@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>404 · 页面不存在 | JimmyXiao</title>
+<!-- 标题分两套，避免跳转前闪一下 404：
+     · 禁用 JS → 用 noscript 里这个 404 标题（页面就停在 404）
+     · 启用 JS → 用下面这个中性标题，再由 head 里的路由脚本决定
+       「正在跳转…」还是改回 404 标题；脚本在首次绘制前同步执行，所以看不到中间态 -->
+<noscript><title>404 · 页面不存在 | JimmyXiao</title></noscript>
+<title>正在加载…</title>
 <meta name="robots" content="noindex, nofollow" />
 <meta name="theme-color" content="#05060e" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b7cf8'/%3E%3Cstop offset='1' stop-color='%2338bdf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%230a0e1a'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='url(%23g)' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='url(%23g)'/%3E%3C/svg%3E" />
@@ -12,11 +17,27 @@
 <script>document.documentElement.classList.add('js');</script>
 
 <!-- 路径路由：GitHub Pages 对不存在的路径只会返回这个 404 页，
-     所以「长链接」「/go/别名」「根级别名」都要先在这里接住，再转成正常页面 -->
+     所以「长链接」「/go/别名」「根级别名」都要先在这里接住，再转成正常页面。
+     标题也在这里管：确定要跳转时先换成中性标题，避免闪一下 404 标题。 -->
 <script>
 (function () {
   var path = location.pathname;
   var search = location.search || '';
+  var root = document.documentElement;
+  var FALLBACK_TITLE = '404 · 页面不存在 | JimmyXiao';
+  var PENDING_TITLE = '正在跳转…';
+
+  // 确定要跳转：先把标题换成中性的，并把页面内容藏起来
+  function markPending() {
+    document.title = PENDING_TITLE;
+    root.classList.add('routing');
+  }
+
+  // 确认不跳转：恢复成 404 页面
+  function markFallback() {
+    document.title = FALLBACK_TITLE;
+    root.classList.remove('routing');
+  }
 
   // 别名允许中文：字母（含汉字）、数字、下划线、短横线
   // 用 new RegExp 而不是字面量，旧浏览器不支持 \p{…} 时还能退回 ASCII 规则
@@ -30,6 +51,7 @@
   // 长链接：/longurl/<payload> → /longurl/#<payload>
   var long = path.match(/^\/longurl\/([^/]+)\/?$/);
   if (long && !/^index\.html?$/i.test(long[1])) {
+    markPending();
     location.replace('/longurl/#' + long[1] + search);
     return;
   }
@@ -39,6 +61,7 @@
   if (go) {
     var goKey = go[1];
     try { goKey = decodeURIComponent(goKey); } catch (err2) { /* 保持原样 */ }
+    markPending();
     location.replace('/go/?to=' + encodeURIComponent(goKey) + (search ? '&' + search.slice(1) : ''));
     return;
   }
@@ -46,27 +69,28 @@
   /* ---- 根级别名：/<别名> 直接按 redirect.ini 跳走 ---- */
   // 目录少写了斜杠时兜底（GitHub Pages 一般会自己 301）
   if (path === '/go' || path === '/longurl') {
+    markPending();
     location.replace(path + '/' + search);
     return;
   }
 
   var segMatch = path.match(/^\/([^/]+?)\/?$/);
-  if (!segMatch) return;
+  if (!segMatch) {
+    markFallback(); // 多段路径（/a/b）不可能是别名，直接当 404
+    return;
+  }
 
   // 浏览器给的 pathname 是百分号编码的，先还原成中文再查表
   var segName = segMatch[1];
   try { segName = decodeURIComponent(segName); } catch (err3) { /* 保持原样 */ }
-  if (!ALIAS_RE.test(segName)) return; // 带点/特殊字符的（favicon.ico 之类）直接跳过
-
-  // 别名查表要读文件，先把内容藏起来，避免闪一下 404 卡片
-  var root = document.documentElement;
-  root.classList.add('routing');
-  var timer = setTimeout(function () { root.classList.remove('routing'); }, 1600);
-
-  function finish() {
-    clearTimeout(timer);
-    root.classList.remove('routing');
+  if (!ALIAS_RE.test(segName)) {
+    markFallback(); // 带点/特殊字符的（favicon.ico 之类）直接当 404
+    return;
   }
+
+  // 单段路径要查表才知道跳不跳，先进入「待定」状态
+  markPending();
+  var timer = setTimeout(markFallback, 2500);
 
   function normalize(value) {
     // 容忍多写一个斜杠的写法：/https://example.com → https://example.com
@@ -100,9 +124,13 @@
         location.replace(target);
         return;
       }
-      finish();
+      clearTimeout(timer);
+      markFallback();
     })
-    .catch(function () { finish(); });
+    .catch(function () {
+      clearTimeout(timer);
+      markFallback();
+    });
 })();
 </script>
 
