@@ -143,16 +143,57 @@
     return regex.test(ip);
   }
 
-  function findRule(ip, rules) {
+  function findRule(ip, rules, path) {
     for (var i = 0; i < (rules || []).length; i += 1) {
       var rule = rules[i] || {};
-      if (ipMatches(ip, rule.ip)) return rule;
+      if (!ipMatches(ip, rule.ip)) continue;
+      // 规则可以只对某些页面生效；没写 paths 就是所有被检查的页面
+      if (Array.isArray(rule.paths) && rule.paths.length) {
+        var scope = rule.paths.map(normalizePath);
+        if (scope.indexOf(path) === -1) continue;
+      }
+      return rule;
     }
     return null;
   }
 
   function fill(text, ip) {
     return String(text == null ? '' : text).replace(/\{\{\s*ip\s*\}\}/gi, ip);
+  }
+
+  /** 跳转目标：完整网址或站内路径；不合法返回 null */
+  function redirectTarget(rule, ip) {
+    var raw = fill(rule.to || rule.url || '', ip).trim();
+    if (!raw) return null;
+    if (/^\/+https?:\/\//i.test(raw)) return raw.replace(/^\/+/, '');
+    if (/^https?:\/\//i.test(raw)) return raw;
+    if (raw.charAt(0) === '/') return raw;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return raw; // mailto: 之类
+    return null;
+  }
+
+  /** 自动跳转：先藏住页面，再跳走 */
+  function redirect(rule, ip) {
+    var target = redirectTarget(rule, ip);
+    if (!target) return false;
+
+    try { window.stop(); } catch (err) { /* 老浏览器没有 stop */ }
+
+    // 标题换成中性提示，避免跳转前闪一下页面自己的标题
+    try { document.title = '正在跳转…'; } catch (err2) { /* ignore */ }
+
+    // 先白屏，避免原页面内容一闪而过
+    try {
+      document.documentElement.style.visibility = 'hidden';
+    } catch (err3) { /* ignore */ }
+
+    var delay = Number(rule.delay);
+    if (!isFinite(delay) || delay < 0) delay = 0;
+
+    setTimeout(function () {
+      location.replace(target);
+    }, delay);
+    return true;
   }
 
   function block(rule, ip, defaults) {
@@ -230,8 +271,15 @@
       if (paths.indexOf(here) === -1) return;
 
       return resolveIp().then(function (ip) {
-        var rule = findRule(ip, config.rules);
-        if (rule) block(rule, ip, config.defaults);
+        var rule = findRule(ip, config.rules, here);
+        if (!rule) return;
+
+        // action 决定命中后的行为：redirect 跳走，其余一律按「拦截页」处理
+        var action = String(rule.action || (rule.to || rule.url ? 'redirect' : 'block')).toLowerCase();
+        if (action === 'redirect' || action === 'jump' || action === 'go') {
+          if (redirect(rule, ip)) return;
+        }
+        block(rule, ip, config.defaults);
       });
     })
     .catch(function () {
