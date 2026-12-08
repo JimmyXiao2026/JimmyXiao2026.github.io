@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
+
+# /servers/ 页面本身带 noindex，这里同步屏蔽抓取，避免和 sitemap 互相矛盾
 Disallow: /exbox/
 Disallow: /servers/
 
-Sitemap: https://jimmyxiao2026.github.io/sitemap.xml
+Sitemap: https://03456789.xyz/sitemap.xml

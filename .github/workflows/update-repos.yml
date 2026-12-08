@@ -1,0 +1,43 @@
+name: update-repos
+
+# 定时把 GitHub 公开仓库抓成静态快照 assets/repos.json，
+# 首页读取这个文件，不再直连 api.github.com（避免匿名限速和网络超时）。
+
+on:
+  schedule:
+    - cron: '17 3 * * *'   # 每天 UTC 03:17（北京时间 11:17）
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'assets/repos.json'
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 生成快照
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/update-repos.mjs
+
+      - name: 有变化就提交
+        run: |
+          if git diff --quiet -- assets/repos.json; then
+            echo "没有变化"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/repos.json
+          git commit -m "chore: 刷新仓库快照"
+          git push

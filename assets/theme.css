@@ -199,6 +199,27 @@ a {
   transform: translateY(0);
 }
 
+/* ============ 移动端降负载：毛玻璃和光斑动画吃掉太多帧 ============ */
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .card,
+  .hero,
+  .tagline,
+  .btn,
+  .skip-link,
+  .repo-placeholder,
+  .panel,
+  .sheet {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .blob {
+    animation: none;
+    filter: blur(64px);
+    will-change: auto;
+  }
+  .blob-3 { display: none; }
+}
+
 /* ============ Motion preference ============ */
 @media (prefers-reduced-motion: reduce) {
   html {

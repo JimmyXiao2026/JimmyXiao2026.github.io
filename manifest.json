@@ -1,0 +1,16 @@
+{
+  "name": "JimmyXiao · 个人主页",
+  "short_name": "JimmyXiao",
+  "description": "格式转换、应用下载、链接加长器、设备信息检测、IP 查询等自建小工具。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#05060e",
+  "theme_color": "#05060e",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
