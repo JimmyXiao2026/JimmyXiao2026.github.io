@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设备信息检测器 · JimmyXiaoTest</title>
+<meta name="description" content="用浏览器开放接口检测 UA、CPU 架构、WebGL / WebGPU、屏幕、电池、网络与音视频设备，并检查广告拦截与隐私设置。">
+<meta name="theme-color" content="#070a13">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://03456789.xyz/sysinfo/">
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="JimmyXiaoTest" />
+<meta property="og:url" content="https://03456789.xyz/sysinfo/" />
+<meta property="og:title" content="设备信息检测器 · JimmyXiaoTest" />
+<meta property="og:description" content="用浏览器开放接口检测 UA、WebGL / WebGPU、屏幕、电池、网络与音视频设备。" />
+<meta property="og:image" content="https://03456789.xyz/assets/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="设备信息检测器 · JimmyXiaoTest" />
+<meta property="og:locale" content="zh_CN" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="设备信息检测器 · JimmyXiaoTest" />
+<meta name="twitter:description" content="用浏览器开放接口检测 UA、WebGL / WebGPU、屏幕、电池、网络与音视频设备。" />
+<meta name="twitter:image" content="https://03456789.xyz/assets/og.png" />
+<link rel="icon" href="data:,">
+<style>
+:root {
+    --bg-primary: #070a13;
+    --bg-gradient-1: #0b1020;
+    --bg-gradient-2: #0f172a;
+    --glass: rgba(255, 255, 255, 0.06);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-blur: 20px;
+    --text-primary: rgba(255, 255, 255, 0.92);
+    --text-secondary: rgba(200, 210, 230, 0.65);
+    --accent: #7dd3fc;
+    --accent-sub: #a78bfa;
+    --hover: rgba(255,255,255,0.075);
+}
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+    min-height: 100vh;
+    font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background: radial-gradient(circle at 20% 10%, var(--bg-gradient-1), var(--bg-primary) 55%, var(--bg-gradient-2));
+    color: var(--text-primary);
+    padding: 40px 18px;
+    position: relative;
+    overflow-x: hidden;
+}
+body::before,
+body::after {
+    content: "";
+    position: fixed;
+    width: 440px;
+    height: 440px;
+    border-radius: 999px;
+    filter: blur(110px);
+    opacity: 0.28;
+    pointer-events: none;
+    z-index: 0;
+}
+body::before {
+    background: var(--accent);
+    top: -120px;
+    right: -80px;
+}
+body::after {
+    background: var(--accent-sub);
+    bottom: -100px;
+    left: -60px;
+}
+.container {
+    max-width: 1040px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+}
+header {
+    margin-bottom: 32px;
+}
+h1 {
+    font-size: 30px;
+    font-weight: 600;
+    background: linear-gradient(90deg, #e0f2fe, #a78bfa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 10px;
+}
+.desc {
+    color: var(--text-secondary);
+    font-size: 14.5px;
+    line-height: 1.6;
+}
+.back-home {
+    display: inline-block;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-decoration: none;
+}
+.back-home:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
+}
+.glass-card {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+    border: 1px solid var(--glass-border);
+    border-radius: 22px;
+    box-shadow: 0 12px 45px rgba(0,0,0,0.25);
+    padding: 24px;
+    margin-bottom: 22px;
+    transition: transform 0.25s ease, border-color 0.25s ease;
+}
+.glass-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255,255,255,0.18);
+}
+.glass-card h2 {
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--accent);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+th, td {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    text-align: left;
+    vertical-align: top;
+}
+th {
+    width: 34%;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+td {
+    word-break: break-all;
+    color: rgba(224, 242, 254, 0.9);
+}
+tr:hover {
+    background: var(--hover);
+}
+.status-warn {
+    color: #fcd34d;
+}
+.status-err {
+    color: #fca5a5;
+}
+.btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: #e0f2fe;
+    padding: 8px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition: 0.2s;
+    margin-top:12px;
+}
+.btn:hover {
+    background: rgba(255,255,255,0.14);
+}
+.ip-link {
+    display: inline-block;
+    margin: 4px 6px 4px 0;
+    color: #7dd3fc;
+}
+.ip-link:hover {
+    color: #bae6fd;
+}
+.footer-note {
+    margin-top:40px;
+    text-align:center;
+    color: var(--text-secondary);
+    font-size:14px;
+}
+.footer-note a {
+    color:#7dd3fc;
+}
+.footer-note a:hover {
+    color:#bae6fd;
+}
+/* 首屏加载提示：脚本还在跑的时候先给点反馈，避免白屏 */
+.boot-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 72px 20px;
+    color: var(--text-secondary);
+    font-size: 15px;
+}
+.boot-spinner {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid rgba(125, 211, 252, 0.25);
+    border-top-color: #7dd3fc;
+    animation: boot-spin 0.75s linear infinite;
+}
+@keyframes boot-spin {
+    to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .boot-spinner { animation-duration: 2.4s; }
+}
+</style>
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.json" />
+</head>
+<body>
+<div class="container">
+    <header>
+        <a class="back-home" href="/">← 返回个人主页</a>
+        <h1>设备信息检测器</h1>
+        <p class="desc">仅读取Web标准开放信息；网页无法读取MAC、硬盘序列号、显卡温度、功耗等底层硬件数据</p>
+    </header>
+
+    <noscript>
+        <section class="glass-card">
+            <h2>🛡️ JS & 隐私 & 广告拦截检测</h2>
+            <div>❌ JavaScript 已被禁用</div>
+        </section>
+        <section class="glass-card">
+            <h2>📌 UA解析 · 系统 & 浏览器 & CPU</h2>
+            <div>
+                ❌ JavaScript 已被禁用，JS检测不可用<br>
+                <a class="ip-link" target="_blank" href="https://httpbin.org/headers">👉 点击这里，手动查看服务器收到的UA头</a>
+            </div>
+        </section>
+        <section class="glass-card">
+            <h2>🖥️ WebGPU 适配器信息</h2>
+            <div>❌ JavaScript 已被禁用</div>
+        </section>
+        <section class="glass-card">
+            <h2>🎨 WebGL2 渲染信息</h2>
+            <div>❌ JavaScript 已被禁用</div>
+        </section>
+        <section class="glass-card">
+            <h2>🧾 基础环境信息</h2>
+            <div>❌ JavaScript 已被禁用</div>
+        </section>
+        <section class="glass-card">
+            <h2>🌐 网络信息（IPv4 / IPv6）</h2>
+            <div>
+                ❌ JavaScript 已被禁用，无法自动获取IP<br>
+                <a class="ip-link" target="_blank" href="https://ipv4.icanhazip.com/">👉 查看 IPv4</a>
+                <a class="ip-link" target="_blank" href="https://ipv6.icanhazip.com/">👉 查看 IPv6</a>
+            </div>
+        </section>
+        <section class="glass-card">
+            <h2>🖥️ 屏幕信息</h2>
+            <div>❌ JavaScript 已被禁用</div>
+        </section>
+        <section class="glass-card">
+            <h2>🔋 电池信息</h2>
+            <div>❌ JavaScript 已被禁用</div>
+        </section>
+        <section class="glass-card">
+            <h2>🔊 音视频设备</h2>
+            <div>❌ JavaScript 已被禁用</div>
+        </section>
+    </noscript>
+
+    <div class="boot-loading" id="bootLoading" role="status" aria-live="polite">
+        <span class="boot-spinner" aria-hidden="true"></span>
+        <span>正在加载…</span>
+    </div>
+
+    <div id="jsContent" style="display:none;">
+        <section class="glass-card">
+            <h2>🛡️ JS & 隐私 & 广告拦截检测</h2>
+            <div id="privacyBox"></div>
+            <!-- EasyList 经典 cosmetic 诱饵 class 组合；放到屏幕外，保持真实尺寸，
+                 这样「被规则隐藏」与「正常渲染」才区分得开 -->
+            <div class="ad-unit ad-box adsbox banner_ad" aria-hidden="true"
+                 style="position:absolute;left:-9999px;top:-9999px;width:300px;height:250px;pointer-events:none;"></div>
+        </section>
+        <section class="glass-card">
+            <h2>📌 UA解析 · 系统 & 浏览器 & CPU</h2>
+            <div id="uaBox"></div>
+        </section>
+        <section class="glass-card">
+            <h2>🖥️ WebGPU 适配器信息</h2>
+            <div id="webgpuBox"></div>
+        </section>
+        <section class="glass-card">
+            <h2>🎨 WebGL2 渲染信息</h2>
+            <div id="webglBox"></div>
+        </section>
+        <section class="glass-card">
+            <h2>🧾 基础环境信息</h2>
+            <div id="baseBox"></div>
+        </section>
+        <section class="glass-card">
+            <h2>🌐 网络信息（IPv4 / IPv6）</h2>
+            <div id="netBox"></div>
+        </section>
+        <section class="glass-card">
+            <h2>🖥️ 屏幕信息</h2>
+            <div id="screenBox"></div>
+        </section>
+        <section class="glass-card">
+            <h2>🔋 电池信息</h2>
+            <div id="batteryBox"></div>
+        </section>
+        <section class="glass-card">
+            <h2>🔊 音视频设备</h2>
+            <button class="btn" onclick="getMediaDevice()">点击授权，读取音视频设备列表</button>
+            <div id="mediaBox"></div>
+        </section>
+    </div>
+
+    <div class="footer-note">
+        <a target="_blank" rel="noopener noreferrer" href="https://github.com/JimmyXiao2026/JimmyXiao2026.github.io/blob/main/sysinfo/index.html">Github源码</a>
+    </div>
+</div>
+<script>
+const UAParser = (function(){
+    var r = function(e){
+        this.ua = e || "", this._cache = {};
+    };
+    r.VERSION = "2.0.2";
+    var p = r.prototype;
+    p.setUA = function(e){
+        return this.ua = e || "", this._cache = {}, this;
+    };
+    p.getUA = function(){return this.ua;};
+    p.getResult = function(){
+        return this._cache.result || (this._cache.result = {
+            ua:this.ua,
+            browser:this.getBrowser(),
+            engine:this.getEngine(),
+            os:this.getOS(),
+            device:this.getDevice(),
+            cpu:this.getCPU()
+        }), this._cache.result;
+    };
+    var browserRules = {
+        "Chrome":/(?:Chrome|CriOS)\/(\d+(?:\.\d+)*)/,
+        "Edge":/Edge\/(\d+(?:\.\d+)*)|Edg\/(\d+(?:\.\d+)*)/,
+        "Firefox":/(?:Firefox|FxiOS)\/(\d+(?:\.\d+)*)/,
+        "Safari":/Version\/(\d+(?:\.\d+)*).*Safari/,
+        "Opera":/Opera.*Version\/(\d+(?:\.\d+)*)|OPR\/(\d+(?:\.\d+)*)/
+    };
+    p.getBrowser = function(){
+        if(this._cache.browser) return this._cache.browser;
+        let out = {name:"",version:"",major:""};
+        for(let k in browserRules){
+            let m = this.ua.match(browserRules[k]);
+            if(m){
+                out.name = k;
+                out.version = m[1]||m[2]||"";
+                out.major = out.version.split(".")[0];
+                break;
+            }
+        }
+        this._cache.browser = out;
+        return out;
+    };
+    p.getEngine = function(){
+        if(this._cache.engine) return this._cache.engine;
+        let out = {name:"",version:""};
+        if(/AppleWebKit/.test(this.ua)) out.name="WebKit";
+        else if(/Gecko\//.test(this.ua)) out.name="Gecko";
+        this._cache.engine = out;
+        return out;
+    };
+    p.getOS = function(){
+        if(this._cache.os) return this._cache.os;
+        let out = {name:"",version:""};
+        if(/Windows NT (\d+\.\d+)/.test(this.ua)){
+            out.name="Windows";
+            out.version = RegExp.$1;
+        }else if(/Mac OS X (\d+(?:[_\\.])*)/.test(this.ua)){
+            out.name="MacOS";
+            out.version = RegExp.$1;
+        }else if(/Android\s*(\d+(?:\.\d+)*)/.test(this.ua)){
+            out.name="Android";
+            out.version = RegExp.$1;
+        }else if(/OS (\d+(?:[_\\.])*)/.test(this.ua) && /iPhone|iPad|iPod/.test(this.ua)){
+            out.name="iOS";
+            out.version = RegExp.$1;
+        }else if(/Linux/.test(this.ua)) out.name="Linux";
+        this._cache.os = out;
+        return out;
+    };
+    p.getCPU = function(){
+        if(this._cache.cpu) return this._cache.cpu;
+        let out = {architecture:""};
+        let m = this.ua.match(/\b(x86|x64|arm|aarch64|ARM64)\b/i);
+        if(m) out.architecture = m[0].toLowerCase();
+        this._cache.cpu = out;
+        return out;
+    };
+    p.getDevice = function(){
+        if(this._cache.device) return this._cache.device;
+        let out = {type:"",vendor:"",model:""};
+        this._cache.device = out;
+        return out;
+    };
+    return r;
+})();
+
+let parser, uaResult = {
+    browser: {name:"未知",version:"",major:""},
+    os:{name:"未知",version:""},
+    cpu:{architecture:"未知"},
+    device:{type:"",vendor:"",model:""}
+};
+const rawUA = navigator.userAgent;
+let isTimeout = false;
+const MAX_TIME = 20000;
+
+let mediaTimeoutTriggered = false;
+const MEDIA_MAX_TIME = 20000;
+
+function makeTable(rows) {
+    let html = '<table>';
+    for (const [label, value] of rows) {
+        html += `<tr><th>${label}</th><td>${value}</td></tr>`;
+    }
+    html += '</table>';
+    return html;
+}
+
+function runAllDetect() {
+try {
+    parser = new UAParser(rawUA);
+    uaResult = parser.getResult();
+} catch(e) {
+    console.error("UAParser error",e);
+    uaResult = {
+        browser: {name:"未知",version:"",major:""},
+        os:{name:"未知",version:""},
+        cpu:{architecture:"未知"},
+        device:{type:"",vendor:"",model:""}
+    };
+}
+
+document.getElementById('jsContent').style.display = "block";
+
+const boxes = [
+    document.getElementById('privacyBox'),
+    document.getElementById('uaBox'),
+    document.getElementById('webgpuBox'),
+    document.getElementById('webglBox'),
+    document.getElementById('baseBox'),
+    document.getElementById('netBox'),
+    document.getElementById('screenBox'),
+    document.getElementById('batteryBox')
+];
+boxes[0].innerHTML = `<p class="status-warn">检测中...</p>`;
+boxes[1].innerHTML = `<p class="status-warn">解析UA中...</p>`;
+for(let i=2;i<boxes.length;i++){
+    boxes[i].innerHTML = `<p class="status-warn">检测中...</p>`;
+}
+
+function setTimeoutAll() {
+    setTimeout(() => {
+        isTimeout = true;
+        boxes.forEach(el => {
+            if(el.textContent.includes("检测中") || el.textContent.includes("解析UA中")){
+                el.innerHTML = `<p class="status-err">⏱️ 检测超时失败（超过20秒）</p>`;
+            }
+        })
+    }, MAX_TIME);
+}
+setTimeoutAll();
+}
+
+async function startAdDetect(){
+    const box = document.getElementById("privacyBox");
+    const bait = document.querySelector(".ad-unit");
+    const hitReason = [];
+    let domBlocked = false;
+    let urlBlocked = false;
+
+    // 等诱饵完成一次布局
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 120)));
+
+    // 1) 元素诱饵：广告拦截器的「元素隐藏」规则会把 .adsbox 这类占位设成 display:none
+    const container = document.getElementById("jsContent");
+    const containerVisible = !!container && getComputedStyle(container).display !== "none";
+    if(bait && containerVisible){
+        const cs = getComputedStyle(bait);
+        if(bait.offsetHeight === 0 || bait.offsetWidth === 0
+            || cs.display === "none" || cs.visibility === "hidden"){
+            domBlocked = true;
+            hitReason.push("页面广告占位被隐藏");
+        }
+    }
+
+    // 2) URL 规则探测：同源 + 带广告特征的路径。
+    //    被规则拦截时 fetch 会直接 reject，正常会拿到 404 响应。
+    //    不碰外网广告域名，所以「被墙 / 断网」不会再被误判成开了广告拦截。
+    if(location.protocol === "http:" || location.protocol === "https:"){
+        const probe = async (path) => {
+            try{
+                await fetch(path + "?t=" + Date.now(), { cache: "no-store" });
+                return true;    // 拿到响应 = 没被拦
+            }catch(e){
+                return false;   // 请求被拦截
+            }
+        };
+        // 先确认同源请求本身是通的；不通就不下结论
+        const controlOk = await probe("/assets/theme.css");
+        if(controlOk){
+            for(const path of ["/sysinfo/ads/adframe.js", "/sysinfo/ad-banner/advertisement.js"]){
+                if(!(await probe(path))){
+                    urlBlocked = true;
+                    hitReason.push("广告特征 URL 被拦截");
+                    break;
+                }
+            }
+        }
+    }
+
+    const adBlockDetected = domBlocked || urlBlocked;
+
+    if(isTimeout) return;
+    const dnt = navigator.doNotTrack;
+    let dntText = "未开启";
+    if(dnt === "1" || dnt === 1) dntText = "✅ 已开启DNT";
+    const rows = [
+        ["JavaScript状态", "✅ 已启用"],
+        ["Do Not Track(DNT)", dntText],
+        ["广告拦截检测", adBlockDetected ? `✅ 检测到广告拦截器（命中：${hitReason.join("、")}）` : "❌ 未检测到广告拦截（仅参考）"]
+    ];
+    box.innerHTML = makeTable(rows);
+}
+
+let serverUA = "⏳ 自动请求中...";
+let uaHttpCompareResult = "🔘 等待服务器返回";
+
+async function autoFetchServerUA(){
+    try {
+        const ctl = new AbortController();
+        const t = setTimeout(()=>ctl.abort(), 4000);
+        const res = await fetch("https://httpbin.org/headers", {signal:ctl.signal});
+        clearTimeout(t);
+        const json = await res.json();
+        serverUA = json.headers["User-Agent"] ?? "无";
+        if(serverUA === rawUA){
+            uaHttpCompareResult = "✅ HTTP头UA 和 JS UA一致";
+        }else{
+            uaHttpCompareResult = "⚠️ HTTP头UA 和 JS UA不一致 → 存在篡改（仅参考）";
+        }
+    }catch(err){
+        serverUA = "获取失败（超时/被拦截）";
+        uaHttpCompareResult = "❌ 拉取服务器UA失败";
+    }
+}
+
+async function startUADetect(){
+    const box = document.getElementById("uaBox");
+    if(isTimeout) return;
+
+    await autoFetchServerUA();
+
+    let browserName = uaResult.browser.name || "未知";
+    if(rawUA.includes("QQEX")) browserName = "QQEX（QQ内嵌网页内核）";
+    let arch = uaResult.cpu.architecture || "未知";
+    let bitness = "不支持（非Chromium）";
+    let platformRaw = uaResult.os.name || "未知";
+    let platformHint = "-";
+    let uaTamperCheck = "✅ 未发现平台不一致（仅供参考）";
+    try{
+        if(navigator.userAgentData?.getHighEntropyValues){
+            const hint = await navigator.userAgentData.getHighEntropyValues(["architecture","bitness","platform","platformVersion"]);
+            bitness = hint.bitness;
+            platformHint = hint.platform;
+            const uaIsWin = /Windows NT/i.test(rawUA);
+            const hintIsWin = /Windows/i.test(platformHint);
+            const uaIsMac = /Mac OS X/i.test(rawUA);
+            const hintIsMac = /macOS/i.test(platformHint);
+            const uaIsAndroid = /Android/i.test(rawUA);
+            const hintIsAndroid = /Android/i.test(platformHint);
+            if( (uaIsWin && !hintIsWin) || (uaIsMac && !hintIsMac) || (uaIsAndroid && !hintIsAndroid) ){
+                uaTamperCheck = "⚠️ UA与ClientHint平台不一致，疑似篡改（仅供参考）";
+            }
+        }
+    }catch(e){
+        uaTamperCheck = "⚠️ 无法获取ClientHint，无法校验UA一致性（仅供参考）";
+    }
+    function renderUATable(){
+        const rows = [
+            ["JS读取完整UA字符串", rawUA],
+            ["服务器收到的UA", serverUA],
+            ["HTTP头UA vs JS-UA", uaHttpCompareResult],
+            ["识别浏览器", browserName],
+            ["识别系统(UA)", platformRaw],
+            ["系统(ClientHint)", platformHint],
+            ["CPU架构", arch],
+            ["系统位数", bitness],
+            ["ClientHint平台校验", uaTamperCheck]
+        ];
+        box.innerHTML = makeTable(rows);
+    }
+    renderUATable();
+}
+
+async function startWebGPU(){
+    const box = document.getElementById("webgpuBox");
+    if(isTimeout) return;
+    if(!navigator.gpu){
+        box.innerHTML = '<p class="status-warn">❌ 当前浏览器不支持WebGPU</p>';
+        return;
+    }
+    try{
+        const adapter = await navigator.gpu.requestAdapter();
+        if(!adapter){
+            box.innerHTML = '<p class="status-warn">✅ 支持WebGPU，但无法获取适配器信息（浏览器限制）</p>';
+            return;
+        }
+        let info;
+        if (adapter.info) {
+            info = adapter.info;
+        } else if (typeof adapter.requestAdapterInfo === "function") {
+            info = await adapter.requestAdapterInfo();
+        } else {
+            info = {
+                vendor: "浏览器版本处于WebGPU API过渡期",
+                architecture: "",
+                device: "当前版本无法读取GPU适配器信息",
+                description: "API接口不匹配"
+            };
+        }
+        const rows = [
+            ["GPU厂商", info.vendor || "未知"],
+            ["GPU架构", info.architecture || "未知"],
+            ["GPU型号", info.device || "未知"],
+            ["描述", info.description || "无"]
+        ];
+        box.innerHTML = makeTable(rows);
+    }catch(e){
+        box.innerHTML = `<p class="status-err">WebGPU检测失败：${e.message}</p>`;
+    }
+}
+
+function startWebGL(){
+    const box = document.getElementById("webglBox");
+    if(isTimeout) return;
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2");
+    if(!gl){
+        box.innerHTML = '<p class="status-warn">❌ 不支持WebGL2</p>';
+        return;
+    }
+    const debug = gl.getExtension("WEBGL_debug_renderer_info");
+    const vendor = debug ? gl.getParameter(debug.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+    const renderer = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    const rows = [
+        ["WebGL厂商", vendor],
+        ["WebGL渲染器", renderer]
+    ];
+    box.innerHTML = makeTable(rows);
+}
+
+function startBaseInfo(){
+    const box = document.getElementById("baseBox");
+    if(isTimeout) return;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const langs = navigator.languages.join("、");
+    const rows = [
+        ["User-Agent", rawUA],
+        ["设备像素比", window.devicePixelRatio],
+        ["时区", tz],
+        ["语言列表", langs]
+    ];
+    box.innerHTML = makeTable(rows);
+}
+
+async function fetchIp(url, timeout=3000){
+    try{
+        const ctl = new AbortController();
+        const t = setTimeout(()=>ctl.abort(), timeout);
+        const res = await fetch(url, {signal:ctl.signal});
+        clearTimeout(t);
+        if(res.ok) return (await res.text()).trim();
+    }catch(e){}
+    return "获取失败";
+}
+
+async function startNetInfo(){
+    const box = document.getElementById("netBox");
+    if(isTimeout) return;
+    const ipv4 = await fetchIp("https://ipv4.icanhazip.com");
+    const ipv6 = await fetchIp("https://ipv6.icanhazip.com");
+    let localIp = "浏览器隐私策略禁止获取内网IP";
+    let netType = navigator.connection?.effectiveType ?? "不支持";
+    let rtt = navigator.connection?.rtt ?? "-";
+    const rows = [
+        ["公网IPv4", ipv4],
+        ["公网IPv6", ipv6],
+        ["内网IP(WebRTC)", localIp],
+        ["网络类型", netType],
+        ["预估RTT(ms)", rtt]
+    ];
+    box.innerHTML = makeTable(rows);
+}
+
+async function startScreenInfo(){
+    const box = document.getElementById("screenBox");
+    if(isTimeout) return;
+    let refresh = "不支持";
+    let screenCount = "不支持";
+    try {
+        if(window.getScreenDetails){
+            const s = await window.getScreenDetails();
+            refresh = s.currentScreen.refreshRate.toFixed(0)+" Hz";
+            screenCount = s.screens.length + " 块屏幕";
+        }
+    }catch(err){
+    }
+    const rows = [
+        ["屏幕分辨率", screen.width + " × " + screen.height],
+        ["可用区域", screen.availWidth + " × " + screen.availHeight],
+        ["刷新率", refresh],
+        ["屏幕数量", screenCount],
+        ["色彩深度", screen.colorDepth + " bit"]
+    ];
+    box.innerHTML = makeTable(rows);
+}
+
+async function startBattery(){
+    const box = document.getElementById("batteryBox");
+    if(isTimeout) return;
+    if(!navigator.getBattery){
+        box.innerHTML = '<p class="status-warn">❌ 当前浏览器不支持Battery API</p>';
+        return;
+    }
+    try{
+        const bat = await navigator.getBattery();
+        const rows = [
+            ["电量", (bat.level*100).toFixed(0)+"%"],
+            ["是否充电", bat.charging ? "✅ 充电中" : "❌ 未充电"]
+        ];
+        box.innerHTML = makeTable(rows);
+    }catch(e){
+        box.innerHTML = `<p class="status-err">电池检测失败：${e.message}</p>`;
+    }
+}
+
+window.getMediaDevice = async function() {
+    const box = document.getElementById("mediaBox");
+    let mediaTimer = null;
+    if(!mediaTimeoutTriggered){
+        mediaTimeoutTriggered = true;
+        mediaTimer = setTimeout(()=>{
+            box.innerHTML = `<p class="status-err">⏱️音视频检测超时（点击后超过20秒）</p>`;
+        }, MEDIA_MAX_TIME);
+    }
+
+    box.innerHTML = `<p class="status-warn">正在请求媒体权限...</p>`;
+    const mediaTimeout = new Promise((_, reject) => setTimeout(()=>reject(new Error("media_timeout")), 8000));
+    try {
+        const stream = await Promise.race([
+            navigator.mediaDevices.getUserMedia({audio:true, video:true}),
+            mediaTimeout
+        ]);
+        stream.getTracks().forEach(t=>t.stop());
+        const devs = await navigator.mediaDevices.enumerateDevices();
+        clearTimeout(mediaTimer);
+        if(devs.length === 0){
+            box.innerHTML = `<p class="status-warn">权限已授予，但浏览器拒绝返回设备标签</p>`;
+            return;
+        }
+        const kindMap = {
+            "audioinput": "🎤 麦克风",
+            "audiooutput": "🔊 扬声器",
+            "videoinput": "📷 摄像头"
+        };
+        const rows = [];
+        devs.forEach(d=>{
+            const name = kindMap[d.kind] || d.kind;
+            const label = d.label.trim() || "无标签（浏览器限制）";
+            rows.push([name, label]);
+        });
+        box.innerHTML = makeTable(rows);
+    }catch(e){
+        clearTimeout(mediaTimer);
+        if(e.message === "media_timeout"){
+            box.innerHTML = `<p class="status-err">⏱️ 媒体检测超时（8秒）</p>`;
+        }else if(e.name === "NotAllowedError"){
+            box.innerHTML = `<p class="status-err">❌ 用户拒绝媒体授权</p>`;
+        }else{
+            box.innerHTML = `<p class="status-err">获取失败：${e.message}</p>`;
+        }
+    }
+}
+
+/* 先把「正在加载」画出来，再跑检测：检测有几百毫秒到一两秒的同步开销，
+   直接执行会白屏，用户以为页面卡死了。 */
+function pageBoot() {
+    try {
+        runAllDetect();
+        startAdDetect();
+        startUADetect();
+        startWebGPU();
+        startWebGL();
+        startBaseInfo();
+        startNetInfo();
+        startScreenInfo();
+        startBattery();
+    } finally {
+        const loading = document.getElementById('bootLoading');
+        if (loading) loading.remove();
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(pageBoot, 0)));
+    });
+} else {
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(pageBoot, 0)));
+}
+</script>
+<script src="/assets/ban.js"></script>
+</body>
+</html>

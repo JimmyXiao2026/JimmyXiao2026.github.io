@@ -1,0 +1,38 @@
+name: update-repos
+
+# 仓库采用「单提交快照」模式：push.bat 每次会 orphan 重建并强推，
+# 所以这里不能再定时往 main 提交（会被下一次推送覆盖），只能手动触发。
+# 日常刷新由 push.bat 里的 `node scripts/update-repos.mjs` 完成。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 生成快照
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/update-repos.mjs
+
+      - name: 有变化就提交
+        run: |
+          if git diff --quiet -- assets/repos.json; then
+            echo "没有变化"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/repos.json
+          git commit -m "chore: 刷新仓库快照"
+          git push

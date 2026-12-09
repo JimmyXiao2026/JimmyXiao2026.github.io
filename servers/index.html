@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Exbox 服务器列表 · JimmyXiaoTest</title>
+<meta name="description" content="网易国服 Minecraft 服务器列表：按名称、编号、版本搜索，查看服务器地址与简介，一键复制编码或推送到 Exbox 客户端。">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://03456789.xyz/servers/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316213e'/%3E%3Crect x='6' y='8' width='20' height='7' rx='2' fill='%238b7cf8'/%3E%3Crect x='6' y='18' width='20' height='7' rx='2' fill='%2338bdf8'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --sidebar-bg: #16213e;
+    --border: #0f3460;
+    --card-bg: #16213e;
+    --text: #eee;
+    --text-dim: #889;
+    --accent: #0f3460;
+    --hover: #1a5a9e;
+  }
+  [data-theme="light"] {
+    --bg: #f0f2f5;
+    --sidebar-bg: #ffffff;
+    --border: #d0d7de;
+    --card-bg: #ffffff;
+    --text: #222;
+    --text-dim: #666;
+    --accent: #4a9eff;
+    --hover: #3a8eef;
+  }
+  [data-theme="light"] .theme-btn,
+  [data-theme="light"] .back-btn,
+  [data-theme="light"] .copy-btn,
+  [data-theme="light"] .push-btn,
+  [data-theme="light"] .hamburger,
+  [data-theme="light"] .detail-back-btn {
+    background: rgba(0, 0, 0, 0.06);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+  }
+  [data-theme="light"] .theme-btn:hover,
+  [data-theme="light"] .back-btn:hover,
+  [data-theme="light"] .copy-btn:hover,
+  [data-theme="light"] .push-btn:hover,
+  [data-theme="light"] .hamburger:hover,
+  [data-theme="light"] .detail-back-btn:hover {
+    background: rgba(0, 0, 0, 0.1);
+    border-color: rgba(0, 0, 0, 0.16);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+  }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .sidebar {
+    width: 200px;
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .sidebar h2 {
+    font-size: 18px;
+    padding: 0 20px 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+    cursor: pointer;
+  }
+  .sidebar .nav-item {
+    display: block;
+    padding: 10px 20px;
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .sidebar .nav-item:hover { background: var(--accent); color: #fff; }
+  .sidebar .nav-item.active { background: var(--accent); color: #fff; }
+
+  .theme-btn {
+    margin-top: auto;
+    margin-left: 12px;
+    margin-right: 12px;
+    margin-bottom: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 13px 26px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .theme-btn:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.13);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 10px 28px rgba(139, 124, 248, 0.22);
+  }
+  .theme-btn:active { transform: translateY(0); }
+
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* 首页 */
+  .home-view {
+    flex: 1;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    text-align: center;
+  }
+  .home-view.show { display: flex; }
+  .home-view h1 { font-size: 48px; margin-bottom: 20px; }
+  .home-view p { font-size: 16px; color: var(--text-dim); line-height: 1.8; max-width: 500px; }
+  .home-view .warning {
+    margin-top: 24px;
+    padding: 16px 24px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: #ff6b6b;
+    font-size: 14px;
+  }
+  .home-btn {
+    display: inline-block;
+    margin-top: 32px;
+    background: #00882a;
+    border: 2px solid #005a1c;
+    color: #fff;
+    padding: 14px 48px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,0.3);
+  }
+  .home-btn:hover { background: #00aa33; }
+
+  /* 列表页 */
+  .search-bar {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (max-width: 768px) {
+    .search-bar {
+      padding-left: 72px;
+    }
+  }
+  .search-bar input {
+    width: 100%;
+    max-width: 500px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+  }
+  .search-bar input:focus { border-color: var(--accent); }
+
+  #listView {
+    flex: 1;
+    min-height: 0;
+    display: none; /* JS 切到列表时设为 flex */
+    flex-direction: column;
+  }
+
+  .server-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-content: flex-start;
+  }
+
+  .server-card {
+    width: 300px;
+    flex-shrink: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    /* 列表很长：屏幕外的卡片跳过渲染，滚动更顺 */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 240px;
+  }
+  .server-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+  .server-card img, .server-card .no-img {
+    width: 100%;
+    height: 170px;
+    object-fit: cover;
+    display: block;
+    background: var(--border);
+  }
+  .server-card .no-img {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 64px;
+    color: var(--text-dim);
+    font-weight: bold;
+  }
+  .server-card .info { padding: 12px 14px; }
+  .server-card .info h3 {
+    font-size: 16px;
+    margin-bottom: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .server-card .info .meta {
+    font-size: 13px;
+    color: var(--text-dim);
+    display: flex;
+    gap: 12px;
+  }
+  .server-card .info .online { color: #2a9a2a; }
+
+  .loading {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-dim);
+  }
+
+  /* 详情页 */
+  .detail-view {
+    display: none;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 24px;
+  }
+  .detail-view.show { display: flex; flex-direction: column; }
+  .detail-actions {
+    display: flex;
+    gap: 16px;
+    margin-top: 24px;
+    flex-wrap: wrap;
+    align-items: stretch;
+    width: 100%;
+  }
+  .detail-actions button {
+    flex: 1;
+    min-width: 0;
+  }
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 13px 26px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .back-btn:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.13);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 10px 28px rgba(139, 124, 248, 0.22);
+  }
+  .back-btn:active { transform: translateY(0); }
+
+  .detail-header {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  .detail-header img {
+    width: 307px;
+    height: 173px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+  .detail-header .info h1 { font-size: 24px; margin-bottom: 10px; }
+  .detail-header .info .meta {
+    font-size: 15px;
+    color: var(--text-dim);
+    line-height: 1.8;
+  }
+  .detail-header .info .meta span { color: var(--text); }
+
+  .detail-desc {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    line-height: 1.7;
+    font-size: 15px;
+    color: var(--text);
+  }
+
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 13px 26px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .copy-btn:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.13);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 10px 28px rgba(139, 124, 248, 0.22);
+  }
+  .copy-btn:active { transform: translateY(0); }
+  .copy-btn.copied { background: rgba(0, 200, 100, 0.2); }
+  .push-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 13px 26px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .push-btn:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.13);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 10px 28px rgba(139, 124, 248, 0.22);
+  }
+  .push-btn:active { transform: translateY(0); }
+  .push-btn.disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* 汉堡菜单按钮 */
+  .hamburger {
+    display: none;
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 1001;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: transform 0.25s ease, background 0.25s ease;
+  }
+  .hamburger:hover {
+    transform: scale(1.05);
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  /* 详情页返回按钮（汉堡按钮右边） */
+  .detail-back-btn {
+    display: none;
+    position: fixed;
+    top: 12px;
+    left: 68px;
+    z-index: 1001;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: transform 0.25s ease, background 0.25s ease;
+  }
+  .detail-back-btn:hover {
+    transform: scale(1.05);
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  /* 遮罩层 */
+  .overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 999;
+  }
+
+  /* 响应式：窄屏时侧边栏隐藏 */
+  @media (max-width: 768px) {
+    .hamburger { display: block; }
+    .sidebar.open ~ .hamburger { display: none; }
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: -250px;
+      height: 100vh;
+      z-index: 1000;
+      transition: left 0.3s ease;
+    }
+    .sidebar.open {
+      left: 0;
+    }
+    .sidebar.open ~ .overlay {
+      display: block;
+    }
+    .server-card {
+      width: 100% !important;
+    }
+    .detail-header {
+      flex-direction: column;
+    }
+    .detail-header img {
+      width: 100%;
+      height: auto;
+    }
+    .detail-actions {
+      gap: 12px;
+    }
+    .back-btn {
+      display: none !important;
+    }
+    .detail-back-btn {
+      display: block;
+    }
+    .copy-btn, .push-btn {
+      justify-content: center;
+      text-align: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.json" />
+</head>
+<body>
+
+<noscript>
+  <div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#1a1a2e;color:#eee;font-family:'Microsoft YaHei',sans-serif;z-index:9999;">
+    <p>服务器列表需要 JavaScript（数据加载与页面切换都依赖它），请开启后刷新。</p>
+  </div>
+</noscript>
+
+<button class="hamburger" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="打开菜单">☰</button>
+<button class="detail-back-btn" id="detailBackBtn" onclick="goBackToList()" aria-label="返回列表">←</button>
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<div class="sidebar" id="sidebar" onclick="if(window.innerWidth <= 768) closeSidebar()">
+  <h2 id="homeLink" onclick="location.hash='#/'">Exbox</h2>
+  <a class="nav-item" id="navServers" href="#/servers/">服务器</a>
+  <a class="nav-item" id="navRental" href="#/rental/">租赁服</a>
+  <button class="theme-btn" id="themeBtn">🌙 深色模式</button>
+</div>
+
+<div class="main">
+  <div class="home-view" id="homeView">
+    <h1>Exbox</h1>
+    <p>网易国服 Minecraft 脱盒工具</p>
+    <div style="margin-top:32px; max-width:1000px; text-align:center;">
+      <p style="font-size:18px; line-height:1.9; color:var(--text);">
+        Exbox 是一个 Fabric 模组，直接连接网易国服服务器。<br>
+        通过本地代理转发流量，实现跨版本连接和脱盒游玩。<br><br>
+      </p>
+      <p style="font-size:15px; line-height:1.9; color:var(--text); text-align:left;">
+        功能：<br>
+        · 4399 账号登录，自动读取游戏角色<br>
+        · 在线服务器列表，支持搜索和版本筛选<br>
+        · 自动适配 ViaFabricPlus 版本协议<br>
+        · 本地代理转发，支持多版本服务器<br><br>
+        本页面提供服务器列表和编码查询，方便快速查找目标服务器。
+      </p>
+    </div>
+    <a class="home-btn" href="#/servers/">浏览服务器列表</a>
+    <div class="warning" style="margin-top:40px; font-size:12px; color:var(--text-dim); background:none; border:none;">
+      本项目不开源，禁止二次分发。
+    </div>
+  </div>
+
+  <div id="listView">
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="搜索服务器名称/版本/@编号..." aria-label="搜索服务器" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="server-list" id="serverList">
+      <div class="loading">加载中...</div>
+    </div>
+  </div>
+
+  <div class="detail-view" id="detailView">
+    <div class="detail-header">
+      <img id="detailImg" alt="" width="307" height="173" decoding="async">
+      <div class="info">
+        <h1 id="detailName" style="cursor:pointer" title="点击复制" onclick="copyText('detailName')"></h1>
+        <div class="meta">
+          版本: <span id="detailVersion"></span><br>
+          服务器IP: <span id="detailAddr" style="cursor:pointer" title="点击复制" onclick="copyText('detailAddr')"></span><br>
+          服务器编号: <span id="detailEntityId" style="cursor:pointer" title="点击复制" onclick="copyText('detailEntityId')"></span>
+        </div>
+      </div>
+    </div>
+    <div class="detail-desc" id="detailDesc"></div>
+    <div class="detail-actions">
+      <button class="back-btn" id="backBtn" onclick="goBackToList()">← 返回列表</button>
+      <button class="copy-btn" id="copyBtn" onclick="copyCode()">复制编码</button>
+      <button class="push-btn disabled" id="pushBtn" onclick="pushToClient()">推送到客户端</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================ 通用工具 ============================ */
+function esc(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+  });
+}
+
+// 图片统一是 AVIF。servers.json 里的地址可能还是 .png / .jpg（历史数据或被重新生成），
+// 这里把后缀归一化成 .avif，保证指向仓库里真正存在的文件。
+function toAvif(url) {
+  return String(url).replace(/\.(png|jpe?g|webp)(?=$|[?#])/i, '.avif');
+}
+// 只有仓库内的图片才把后缀换掉；外部图片（如网易 CDN）原样使用
+function cdnUrl(url) {
+  return /@main\/servers\/images\//.test(url) ? toAvif(url) : url;
+}
+function localImage(url) {
+  if (!url) return '';
+  const m = /@main\/servers\/(.+)$/.exec(url);
+  if (!m) return url;
+  const path = toAvif(m[1]);
+  // 数据里有几条形如 .../images/.png 的空文件名，当成「没有图片」处理，避免白发请求
+  const base = path.slice(path.lastIndexOf('/') + 1);
+  return base && base.charAt(0) !== '.' ? path : '';
+}
+window.imgFallback = function (img) {
+  const cdn = img.getAttribute('data-cdn');
+  // 第一次失败：本地文件缺失时换 jsDelivr 上的同一张图
+  if (img.dataset.fallback !== '1' && cdn && cdn !== img.src) {
+    img.dataset.fallback = '1';
+    img.src = cdn;
+    return;
+  }
+  // 第二次还失败：多半是浏览器不支持 AVIF，退化成首字母色块，不留破图
+  img.dataset.fallback = '2';
+  const tile = document.createElement('div');
+  tile.className = 'no-img';
+  tile.setAttribute('aria-hidden', 'true');
+  tile.textContent = img.getAttribute('data-initial') || '?';
+  if (img.parentNode) img.parentNode.replaceChild(tile, img);
+};
+
+// 复制到剪贴板：https 用 Clipboard API，非安全上下文降级到 execCommand
+function copyToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text);
+  }
+  return new Promise(function (resolve, reject) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    ok ? resolve() : reject(new Error('copy failed'));
+  });
+}
+
+
+function closeSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  const hamburger = document.getElementById('hamburgerBtn');
+  sidebar.classList.remove('open');
+  overlay.style.display = 'none';
+  hamburger.style.display = '';
+  hamburger.textContent = '☰';
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  const hamburger = document.getElementById('hamburgerBtn');
+  sidebar.classList.toggle('open');
+  if (sidebar.classList.contains('open')) {
+    overlay.style.display = 'block';
+    hamburger.style.display = 'none';
+  } else {
+    overlay.style.display = 'none';
+    hamburger.style.display = '';
+  }
+}
+
+const DATA_FILE = 'servers.json';
+let allServers = [];
+let currentListType = 'servers';
+let currentDetail = null;
+let detailFrom = 'servers'; // 从哪个列表进来的，返回时回到对应分类
+
+// 详情页返回列表：回到进来的那个分类
+function goBackToList() {
+  location.hash = detailFrom === 'rental' ? '#/rental/' : '#/servers/';
+}
+
+// 主题切换
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') !== 'light';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = isDark ? '☀️ 浅色模式' : '🌙 深色模式';
+  document.cookie = 'exbox-theme=' + (isDark ? 'light' : 'dark') + ';max-age=31536000;path=/';
+}
+function getCookie(name) {
+  const m = document.cookie.match('(?:^|; )' + name + '=([^;]*)');
+  return m ? m[1] : null;
+}
+(function() {
+  let saved = getCookie('exbox-theme');
+  if (!saved) {
+    saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  if (saved === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light');
+    document.getElementById('themeBtn').textContent = '☀️ 浅色模式';
+  }
+})();
+document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+
+async function loadServers() {
+  const list = document.getElementById('serverList');
+  list.innerHTML = '<div class="loading">加载中...</div>';
+  try {
+    const res = await fetch(DATA_FILE);
+    const data = await res.json();
+    allServers = data.data || [];
+    renderList('');
+  } catch (e) {
+    list.innerHTML = '<div class="loading">加载失败：' + esc(e.message) +
+      '（若用 file:// 直接打开会被浏览器拦截，请通过线上地址访问）</div>';
+  }
+}
+
+function renderList(filter) {
+  const list = document.getElementById('serverList');
+  const q = String(filter || '').trim();
+  // 先在「服务器 / 租赁服」当前分类里取，再在结果里搜索（以前搜索会跨分类）
+  const pool = allServers.filter(s => currentListType === 'rental' ? s.isRental === true : s.isRental !== true);
+  let filtered = pool;
+  if (q) {
+    filtered = pool.filter(s => {
+      if (q.startsWith('@')) {
+        // @N → 按序号搜索
+        return String(s.index) === q.substring(1);
+      }
+      if (/^\d+$/.test(q)) {
+        // 纯数字 → 按 entityId 搜索（支持部分匹配）
+        return String(s.entityId).includes(q);
+      }
+      if (q.includes('.')) {
+        // 含点 → 按版本搜索
+        return String(s.version || '').includes(q);
+      }
+      // 其他 → 按名称搜索
+      return String(s.name || '').toLowerCase().includes(q.toLowerCase());
+    });
+  }
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="loading">没有匹配的服务器</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(s => {
+    const file = localImage(s.titleImageUrl);
+    const version = s.version === '100.0.0' ? '基岩版' : (s.version || '未知版本');
+    const media = file
+      ? `<img src="${esc(file)}" data-cdn="${esc(cdnUrl(s.titleImageUrl))}" data-initial="${esc((s.name || '?').charAt(0))}" alt="" width="300" height="170" loading="lazy" decoding="async" onerror="imgFallback(this)">`
+      : `<div class="no-img" aria-hidden="true">${esc((s.name || '?').charAt(0))}</div>`;
+    return `<div class="server-card" role="button" tabindex="0" data-id="${esc(s.entityId)}">
+      ${media}
+      <div class="info">
+        <h3>${esc(s.name || '未命名')}</h3>
+        <div class="meta">
+          <span>${esc(version)}</span>
+          <span>#${esc(s.index)}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showDetail(id) {
+  location.hash = '#/server/' + id;
+}
+
+function renderDetail(id) {
+  document.getElementById('homeView').classList.remove('show');
+  document.getElementById('listView').style.display = 'none';
+  document.getElementById('detailView').classList.add('show');
+  const d = allServers.find(s => String(s.entityId) === String(id));
+  if (!d) {
+    // 数据还在加载：先占位，loadServers 完成后会重新路由一次
+    const loaded = allServers.length > 0;
+    currentDetail = null;
+    document.getElementById('detailDesc').textContent = loaded ? '未找到服务器' : '加载中…';
+    ['detailName', 'detailVersion', 'detailAddr', 'detailEntityId'].forEach(function (key) {
+      document.getElementById(key).textContent = loaded ? '—' : '';
+    });
+    return;
+  }
+  const isRental = d.isRental === true;
+  detailFrom = isRental ? 'rental' : 'servers';
+  document.getElementById('navServers').classList.toggle('active', !isRental);
+  document.getElementById('navRental').classList.toggle('active', isRental);
+  currentDetail = d;
+  const detailImg = document.getElementById('detailImg');
+  const imgSrc = localImage(d.titleImageUrl);
+  if (imgSrc) {
+    detailImg.dataset.fallback = '';
+    detailImg.onerror = function () {
+      if (detailImg.dataset.fallback !== '1') {
+        detailImg.dataset.fallback = '1';
+        detailImg.src = cdnUrl(d.titleImageUrl);
+        return;
+      }
+      // 连 CDN 也拿不到（或浏览器不支持 AVIF）：收起来，不留破图
+      detailImg.style.display = 'none';
+    };
+    detailImg.src = imgSrc;
+    detailImg.style.display = '';
+  } else {
+    detailImg.removeAttribute('src');
+    detailImg.style.display = 'none';
+  }
+  document.getElementById('detailName').textContent = d.name || '未命名';
+  document.getElementById('detailVersion').textContent = d.version === '100.0.0' ? '基岩版' : (d.version || '?');
+  document.getElementById('detailAddr').textContent =
+    d.serverAddress ? (d.serverAddress + (d.serverPort ? ':' + d.serverPort : '')) : '暂无';
+  document.getElementById('detailEntityId').textContent = d.entityId || '暂无';
+  let desc = (d.detailDescription || d.briefSummary || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
+  document.getElementById('detailDesc').textContent = desc || '暂无简介';
+  const copyBtn = document.getElementById('copyBtn');
+  const version = String(d.version || '');
+  let btnText = '复制编码';
+  let isBlocked = false;
+  const entityId = String(d.entityId || '');
+  if (version === '100.0.0') {
+    btnText = '无法启动基岩版服务器代理';
+    isBlocked = true;
+  } else if (version.startsWith('1.7.')) {
+    btnText = '无法启动';
+    isBlocked = true;
+  } else if (entityId === '4619585369740458545' || entityId === '4685156123027815050' || entityId === '4650296661819188247') {
+    btnText = '无法启动';
+    isBlocked = true;
+  } else if (!d.serverAddress || d.serverAddress === '' || !d.serverPort || d.serverPort === 0) {
+    btnText = '无法启动该服务器';
+    isBlocked = true;
+  }
+  if (isBlocked) {
+    copyBtn.disabled = true;
+    copyBtn.textContent = btnText;
+    copyBtn.style.opacity = '0.5';
+    copyBtn.style.cursor = 'not-allowed';
+  } else {
+    copyBtn.disabled = false;
+    copyBtn.textContent = '复制编码';
+    copyBtn.style.opacity = '1';
+    copyBtn.style.cursor = 'pointer';
+  }
+  // 更新推送按钮状态
+  const pushBtn = document.getElementById('pushBtn');
+  if (isBlocked) {
+    pushBtn.classList.add('disabled');
+    pushBtn.textContent = '无法启动';
+  } else {
+    checkClient();
+  }
+}
+
+// 检测客户端是否运行（1.5 秒没响应就当没开，避免按钮一直悬着）
+let clientOnline = false;
+function checkClient() {
+  const pushBtn = document.getElementById('pushBtn');
+  const ctrl = window.AbortController ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 1500) : null;
+  fetch('http://localhost:25566/ping', ctrl ? { signal: ctrl.signal } : undefined)
+    .then(r => {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.text();
+    })
+    .then(() => {
+      if (timer) clearTimeout(timer);
+      clientOnline = true;
+      pushBtn.classList.remove('disabled');
+      pushBtn.textContent = '推送到客户端';
+    })
+    .catch(() => {
+      if (timer) clearTimeout(timer);
+      clientOnline = false;
+      pushBtn.classList.add('disabled');
+      pushBtn.textContent = '客户端未运行';
+    });
+}
+
+// 推送到客户端
+function pushToClient() {
+  if (!clientOnline || !currentDetail) return;
+  const pushBtn = document.getElementById('pushBtn');
+  fetch('http://localhost:25566/push', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ entityId: String(currentDetail.entityId) })
+  })
+    .then(r => r.json())
+    .then(() => {
+      pushBtn.textContent = '已推送';
+      setTimeout(() => {
+        pushBtn.textContent = '推送到客户端';
+      }, 2000);
+    })
+    .catch(() => {
+      pushBtn.textContent = '推送失败';
+      setTimeout(() => {
+        pushBtn.textContent = '推送到客户端';
+      }, 2000);
+    });
+}
+
+function renderHome() {
+  document.getElementById('homeView').classList.add('show');
+  document.getElementById('listView').style.display = 'none';
+  document.getElementById('detailView').classList.remove('show');
+  document.getElementById('navServers').classList.remove('active');
+  document.getElementById('navRental').classList.remove('active');
+}
+
+function renderServersList() {
+  document.getElementById('homeView').classList.remove('show');
+  document.getElementById('listView').style.display = 'flex';
+  document.getElementById('detailView').classList.remove('show');
+  document.getElementById('navServers').classList.toggle('active', currentListType === 'servers');
+  document.getElementById('navRental').classList.toggle('active', currentListType === 'rental');
+  renderList(document.getElementById('searchInput').value);
+}
+
+function handleRoute() {
+  const hash = location.hash;
+  if (!hash || hash === '#/' || hash === '#') {
+    renderHome();
+    return;
+  }
+  const m = hash.match(/^#\/server\/(.+)$/);
+  if (m) {
+    renderDetail(m[1]);
+    return;
+  }
+  if (hash.startsWith('#/rental/')) {
+    currentListType = 'rental';
+    renderServersList();
+    return;
+  }
+  // #/servers/ 或其他
+  currentListType = 'servers';
+  renderServersList();
+}
+window.addEventListener('hashchange', handleRoute);
+
+function copyText(elementId) {
+  const text = document.getElementById(elementId).textContent;
+  if (!text || text === '暂无') return;
+  copyToClipboard(text)
+    .then(() => showToast('已复制到剪贴板'))
+    .catch(() => showToast('复制失败，请长按选中后手动复制'));
+}
+
+function showToast(msg) {
+  let toast = document.getElementById('toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast';
+    toast.style.cssText = 'position:fixed;bottom:80px;right:20px;transform:translateX(calc(100% + 20px));background:rgba(255,255,255,0.1);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.15);color:var(--text);padding:12px 20px;border-radius:12px;z-index:9999;font-size:14px;transition:transform 0.3s ease;box-shadow:0 8px 32px rgba(0,0,0,0.2);';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.transform = 'translateX(0)';
+  setTimeout(() => { toast.style.transform = 'translateX(calc(100% + 20px))'; }, 2000);
+}
+
+function copyCode() {
+  if (!currentDetail) return;
+  const btn = document.getElementById('copyBtn');
+  if (btn.disabled) return;
+  const code = '@' + (currentDetail.index || '');
+  copyToClipboard(code)
+    .then(() => {
+      btn.textContent = '已复制';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = '复制编码';
+        btn.classList.remove('copied');
+      }, 2000);
+    })
+    .catch(() => showToast('复制失败，请手动复制'));
+}
+
+// ============================ 启动 ============================
+// 列表卡片：事件委托，点击或键盘 Enter / 空格打开详情
+const serverListEl = document.getElementById('serverList');
+function cardFromEvent(e) {
+  const target = e.target;
+  return target && target.closest ? target.closest('.server-card') : null;
+}
+serverListEl.addEventListener('click', e => {
+  const card = cardFromEvent(e);
+  if (card) showDetail(card.getAttribute('data-id'));
+});
+serverListEl.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const card = cardFromEvent(e);
+  if (!card) return;
+  e.preventDefault();
+  showDetail(card.getAttribute('data-id'));
+});
+
+document.getElementById('searchInput').addEventListener('input', e => renderList(e.target.value));
+handleRoute();
+loadServers().then(() => handleRoute());
+
+// 按 Enter 键推送到客户端
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && location.hash.startsWith('#/server/')) {
+    const pushBtn = document.getElementById('pushBtn');
+    if (pushBtn && !pushBtn.classList.contains('disabled')) {
+      pushToClient();
+    }
+  }
+});
+</script>
+<script src="/assets/ban.js"></script>
+</body>
+</html>
