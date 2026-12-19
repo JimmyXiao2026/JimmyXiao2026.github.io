@@ -1,0 +1,30 @@
+push.bat
+临时文件/
+
+# 本地会话日志（不是站点内容）
+session*.jsonl
+
+# 系统 / 编辑器垃圾文件
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
+*.log
+*.bak
+.vscode/
+.idea/
+node_modules/
+
+# 大文件不进仓库：走 GitHub Releases，别让 clone / Pages 构建拖着它们
+*.zip
+*.7z
+*.rar
+*.tar
+*.gz
+*.iso
+*.dmg
+*.exe
+*.msi
+*.apk
+*.mov
+*.psd

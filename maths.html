@@ -1,0 +1,2312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math Plot API · 数学绘图接口</title>
+<style>
+  :root{
+    --bg:#f6f7f9;
+    --panel:#ffffff;
+    --line:#e3e7ee;
+    --ink:#1e2430;
+    --muted:#6b7484;
+    --brand:#2563eb;
+    --brand-soft:#e8effe;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    font-size:14px;
+    line-height:1.5;
+  }
+  /* ===== 顶栏 ===== */
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    padding:12px 20px;
+    background:rgba(255,255,255,.9);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:38px;height:38px;border-radius:11px;flex:none;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(140deg,#2563eb,#7c3aed);
+    color:#fff;font-size:20px;font-family:"Times New Roman",Georgia,serif;font-style:italic;
+  }
+  .brand h1{margin:0;font-size:16px;font-weight:650;letter-spacing:.2px}
+  .brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+  .topactions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);
+    padding:8px 14px;border-radius:9px;font-size:13px;cursor:pointer;
+    font-family:inherit;transition:.15s;
+  }
+  .btn:hover{border-color:#c6cfdd;background:#fafbfd}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:#1d4fd8;border-color:#1d4fd8}
+  /* ===== 布局 ===== */
+  main{
+    display:grid;grid-template-columns:352px minmax(0,1fr);
+    gap:18px;padding:18px 20px 40px;align-items:start;
+  }
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:6px 16px 18px;
+    max-height:calc(100vh - 100px);overflow:auto;
+  }
+  .group{padding:14px 0;border-bottom:1px dashed var(--line)}
+  .group:last-child{border-bottom:none}
+  .group h2{
+    margin:0 0 10px;font-size:12px;font-weight:650;color:var(--muted);
+    letter-spacing:.08em;text-transform:uppercase;
+    display:flex;align-items:center;gap:6px;
+  }
+  .group h2::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--brand)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .row.one{grid-template-columns:1fr}
+  .row.three{grid-template-columns:1fr 1fr 1fr}
+  label.f{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+  input[type=text],input[type=number],textarea,select{
+    width:100%;font-family:inherit;font-size:13px;color:var(--ink);
+    background:#fbfcfe;border:1px solid var(--line);border-radius:8px;
+    padding:7px 9px;outline:none;transition:.15s;
+  }
+  input:focus,textarea:focus,select:focus{border-color:#9bb4ee;background:#fff;box-shadow:0 0 0 3px var(--brand-soft)}
+  textarea{resize:vertical;line-height:1.6;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12.5px}
+  .switch{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;user-select:none;padding:4px 0}
+  .switch input{appearance:none;width:34px;height:20px;border-radius:99px;background:#d7dde7;position:relative;cursor:pointer;transition:.18s;flex:none;margin:0}
+  .switch input:checked{background:var(--brand)}
+  .switch input::after{
+    content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+    background:#fff;transition:.18s;box-shadow:0 1px 2px rgba(0,0,0,.2);
+  }
+  .switch input:checked::after{transform:translateX(14px)}
+  .hint{font-size:11.5px;color:var(--muted);margin:6px 0 0;line-height:1.55}
+  .hint code{background:#f1f4f9;border-radius:4px;padding:1px 4px;font-size:11px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{
+    border:1px solid var(--line);background:#fbfcfe;border-radius:99px;
+    padding:5px 11px;font-size:12px;cursor:pointer;color:var(--ink);font-family:inherit;transition:.15s;
+  }
+  .chip:hover{border-color:#9bb4ee;background:var(--brand-soft)}
+  /* ===== 舞台 ===== */
+  .stage{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .canvaswrap{
+    display:flex;align-items:center;justify-content:center;
+    padding:14px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+    background-image:linear-gradient(45deg,#f3f5f9 25%,transparent 25%,transparent 75%,#f3f5f9 75%),
+                     linear-gradient(45deg,#f3f5f9 25%,transparent 25%,transparent 75%,#f3f5f9 75%);
+    background-size:16px 16px;background-position:0 0,8px 8px;
+    overflow:auto;
+  }
+  #preview{max-width:100%;height:auto;display:block;box-shadow:0 6px 22px rgba(20,30,60,.10);border-radius:2px}
+  .card h3{margin:0 0 8px;font-size:12px;color:var(--muted);font-weight:650;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+  .card h3 .btn{padding:4px 10px;font-size:12px;text-transform:none;letter-spacing:0}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12px;color:#334155;word-break:break-all}
+  .h3right{display:flex;align-items:center;gap:8px}
+  .seg{display:inline-flex;border:1px solid #e2e8f0;border-radius:99px;overflow:hidden;text-transform:none}
+  .seg button{border:0;background:transparent;font:inherit;font-size:11.5px;letter-spacing:0;text-transform:none;padding:3px 9px;cursor:pointer;color:#64748b}
+  .seg button.on{background:#1e2430;color:#fff}
+  .err{margin-top:8px;font-size:12.5px;color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:8px;padding:8px 10px;display:none;white-space:pre-wrap}
+  /* ===== API 模式 ===== */
+  #apiview{display:none;min-height:100vh;align-items:center;justify-content:center;padding:0;background:#fff}
+  body.api #studio{display:none}
+  body.api #apiview{display:flex}
+  #apiCanvas{max-width:100%;height:auto;display:block}
+  .backpill{
+    position:fixed;right:14px;bottom:14px;z-index:9;
+    background:rgba(30,36,48,.78);color:#fff;text-decoration:none;
+    font-size:12px;padding:6px 12px;border-radius:99px;opacity:.55;transition:.2s;
+  }
+  .backpill:hover{opacity:1}
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);
+    background:#1e2430;color:#fff;font-size:13px;padding:9px 18px;border-radius:99px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:99;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr;padding:14px}
+    .panel{max-height:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== 视图：工作台 ===================== -->
+<div id="studio">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">ƒ</div>
+      <div>
+        <h1>Math Plot API</h1>
+        <p data-i18n="subtitle">URL 参数驱动的数学绘图接口 · 坐标系 / 函数 / 点 / 虚线 / 网格</p>
+      </div>
+    </div>
+    <div class="topactions">
+      <button class="btn" id="btnCopy" data-i18n="btnCopyUrl">复制接口 URL</button>
+      <button class="btn" id="btnSvg" data-i18n="btnSvg">下载 SVG</button>
+      <button class="btn primary" id="btnPng" data-i18n="btnPng">下载 PNG</button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="panel">
+      <div class="group">
+        <h2 data-i18n="grpCanvas">画布</h2>
+        <div class="row three">
+          <div>
+            <label class="f" for="w" data-i18n="lblW">宽 width</label>
+            <input type="number" id="w" value="820" min="120" max="4000" step="10">
+          </div>
+          <div>
+            <label class="f" for="h" data-i18n="lblH">高 height</label>
+            <input type="number" id="h" value="820" min="120" max="4000" step="10">
+          </div>
+          <div>
+            <label class="f" for="scale" data-i18n="lblScale">PNG 倍率</label>
+            <select id="scale">
+              <option value="1">1×</option>
+              <option value="2" selected>2×</option>
+              <option value="3">3×</option>
+            </select>
+          </div>
+        </div>
+        <div class="row one">
+          <div>
+            <label class="f" for="sizePreset" data-i18n="lblPreset">尺寸预设</label>
+            <select id="sizePreset">
+              <option value="custom" data-i18n="optCustom">自定义</option>
+              <option value="820,820">1 : 1 · 820×820</option>
+              <option value="960,720">4 : 3 · 960×720</option>
+              <option value="760,1000">3 : 4 · 760×1000</option>
+              <option value="1280,720">16 : 9 · 1280×720</option>
+              <option value="1200,600">2 : 1 · 1200×600</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint" id="pxInfo"></p>
+        <label class="switch"><input type="checkbox" id="grid"><span data-i18n="swGrid">绘制网格（默认关闭）</span></label>
+        <label class="switch"><input type="checkbox" id="ticks" checked><span data-i18n="swTicks">刻度与数字</span></label>
+        <label class="switch"><input type="checkbox" id="axis" checked><span data-i18n="swAxis">坐标轴与箭头</span></label>
+      </div>
+
+      <div class="group">
+        <h2 data-i18n="grpRange">渲染范围（两个点）</h2>
+        <div class="row">
+          <div>
+            <label class="f" for="p1x" data-i18n="paX">点 A · x</label>
+            <input type="number" id="p1x" value="-2" step="0.5">
+          </div>
+          <div>
+            <label class="f" for="p1y" data-i18n="paY">点 A · y</label>
+            <input type="number" id="p1y" value="-3" step="0.5">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label class="f" for="p2x" data-i18n="pbX">点 B · x</label>
+            <input type="number" id="p2x" value="6" step="0.5">
+          </div>
+          <div>
+            <label class="f" for="p2y" data-i18n="pbY">点 B · y</label>
+            <input type="number" id="p2y" value="5" step="0.5">
+          </div>
+        </div>
+        <p class="hint" id="rangeHint"></p>
+      </div>
+
+      <div class="group">
+        <h2 data-i18n="grpFns">函数曲线</h2>
+        <textarea id="fns" rows="4" spellcheck="false">x^2/2 - 2x + 1
+</textarea>
+        <p class="hint" data-i18n-html="hintFns">每行一条，语法 <code>表达式 | 名称 | 颜色</code>；支持 <code>x^2</code>、<code>sin(x)</code>、<code>2x+1</code>、<code>sqrt(x)</code>，可省写 <code>y=</code>。</p>
+      </div>
+
+      <div class="group">
+        <h2 data-i18n="grpPoints">点</h2>
+        <textarea id="points" rows="2" spellcheck="false">2,-1 | 顶点</textarea>
+        <p class="hint" data-i18n-html="hintPoints">每行一个点，语法 <code>x,y | 名称 | 颜色</code>。</p>
+      </div>
+
+      <div class="group">
+        <h2 data-i18n="grpDashes">虚线（对称轴 / 辅助线）</h2>
+        <textarea id="dashes" rows="2" spellcheck="false">x=2 | 对称轴</textarea>
+        <p class="hint" data-i18n-html="hintDashes">每行一条直线方程，语法 <code>方程 | 名称 | 颜色</code>；如 <code>x=1</code>、<code>y=2</code>、<code>y=2x-1</code>、<code>2x+3y=6</code>。</p>
+      </div>
+
+      <div class="group">
+        <h2 data-i18n="grpShade">阴影区域</h2>
+        <textarea id="shade" rows="3" spellcheck="false">under(x^2/2-2x+1, -0.5, 2) | 面积 | #2563eb | hatch</textarea>
+        <p class="hint" data-i18n-html="hintShade">语法 <code>区域 | 名称 | 颜色 | 样式</code>。区域写法：<code>under(表达式,a,b[,基准线])</code>、<code>between(f,g,a,b)</code>、<code>poly(x1,y1,x2,y2,…)</code>、<code>rect(x1,y1,x2,y2)</code>、<code>circle(cx,cy,r)</code>、<code>ellipse(cx,cy,rx,ry)</code>、<code>sector(cx,cy,r,起角,终角)</code>。<br>样式：<code>solid</code> 实心、<code>hatch</code> 斜线、<code>cross</code> 网格线、<code>vertical</code> 竖线、<code>horizontal</code> 横线、<code>dots</code> 点阵；可加透明度如 <code>solid:0.4</code>。</p>
+      </div>
+
+      <div class="group">
+        <h2 data-i18n="grpShapes">图形绘制</h2>
+        <textarea id="shapes" rows="3" spellcheck="false"></textarea>
+        <p class="hint" data-i18n-html="hintShapes">语法 <code>图形 | 名称 | 颜色 | 样式</code>。图形写法：<code>poly(x1,y1,x2,y2,…)</code>、<code>tri(…)</code>、<code>rect(x1,y1,x2,y2)</code>、<code>circle(cx,cy,r)</code>、<code>ellipse(cx,cy,rx,ry)</code>、<code>seg(x1,y1,x2,y2)</code>、<code>ray(x1,y1,x2,y2)</code>、<code>line(两点定直线)</code>、<code>arc(cx,cy,r,起角,终角)</code>、<code>sector(…)</code>、<code>angle(顶点x,顶点y, a点x,a点y, b点x,b点y[,半径])</code>、<code>right(顶点x,顶点y, a点x,a点y, b点x,b点y[,边长px])</code> 方形直角标。样式写 <code>solid</code> 表示同时填充半透明色。</p>
+      </div>
+
+      <div class="group">
+        <h2 data-i18n="grpTraces">作图痕迹（尺规）</h2>
+        <textarea id="traces" rows="3" spellcheck="false"></textarea>
+        <p class="hint" data-i18n-html="hintTraces">语法 <code>痕迹 | 名称 | 颜色 | 样式</code>，默认细线浅灰、画在最底层。类型：<code>arc(心x,心y,r,起角,终角)</code>、<code>circle(心x,心y,r)</code>、<code>circle2(心x,心y, 过点x,过点y)</code>、<code>arc2(心x,心y, 过点x,过点y, 起角,终角)</code>、<code>arc3(过三点)</code>、<code>seg(x1,y1,x2,y2)</code>、<code>ray(x1,y1,x2,y2)</code>、<code>line(两点定直线)</code>、<code>poly(…)</code>、<code>angle(顶点, 两边点[,r])</code> 角弧、<code>right(顶点, 两边点[,边长px])</code> 方形直角标（屏幕上方正）。<br>样式：<code>solid</code>/<code>dashed</code>/<code>dashdot</code>/<code>dotted</code>，可叠加 <code>w:1.2</code>、<code>a:0.5</code>、<code>thin</code>、<code>thick</code>。</p>
+      </div>
+
+      <div class="group">
+        <h2 data-i18n="grpText">文字</h2>
+        <div class="row one">
+          <div><label class="f" for="title" data-i18n="lblTitle">标题 title</label><input type="text" id="title" value="y = ½x² − 2x + 1" placeholder="可选" data-i18n-placeholder="phOptional"></div>
+        </div>
+        <div class="row">
+          <div><label class="f" for="xlabel" data-i18n="lblXlabel">x 轴标签</label><input type="text" id="xlabel" value="x" placeholder="x"></div>
+          <div><label class="f" for="ylabel" data-i18n="lblYlabel">y 轴标签</label><input type="text" id="ylabel" value="y" placeholder="y"></div>
+        </div>
+        <div class="row one">
+          <div><label class="f" for="lw" data-i18n="lblLw">线宽</label><input type="number" id="lw" value="2.2" min="0.6" max="8" step="0.1"></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2 data-i18n="grpPresets">示例</h2>
+        <div class="chips">
+          <button class="chip" data-preset="parabola" data-i18n="chipParabola">抛物线 + 对称轴</button>
+          <button class="chip" data-preset="area" data-i18n="chipArea">阴影面积</button>
+          <button class="chip" data-preset="triangle" data-i18n="chipTriangle">平面图形</button>
+          <button class="chip" data-preset="compass" data-i18n="chipCompass">尺规作图</button>
+          <button class="chip" data-preset="trig" data-i18n="chipTrig">三角函数</button>
+          <button class="chip" data-preset="lines" data-i18n="chipLines">一次函数交点</button>
+          <button class="chip" data-preset="circle" data-i18n="chipCircle">圆与切点</button>
+        </div>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="canvaswrap"><canvas id="preview"></canvas></div>
+      <div class="err" id="errBox"></div>
+
+      <div class="card">
+        <h3><span data-i18n="cardApiUrl">接口 URL</span><button class="btn" data-copy="apiUrl" data-i18n="copy">复制</button></h3>
+        <div class="mono" id="apiUrl"></div>
+      </div>
+
+      <div class="card">
+        <h3><span data-i18n="cardEmbed">HTML 嵌入（内联 SVG）</span><button class="btn" data-copy="embedCode" data-i18n="copy">复制</button></h3>
+        <textarea id="embedCode" rows="3" readonly spellcheck="false"></textarea>
+      </div>
+
+      <div class="card promptcard">
+        <h3><span data-i18n="cardPrompt">调用提示词 · 复制给 AI 就能出图</span><span class="h3right"><span class="seg" id="promptLangSeg"><button type="button" data-plang="zh">中文</button><button type="button" data-plang="en">EN</button></span><button class="btn primary" id="btnCopyPrompt" data-i18n="btnCopyPrompt">复制提示词</button></span></h3>
+        <p class="hint" style="margin:0 0 8px" data-i18n-html="hintPrompt">提示词让 AI 先读 README，再按文档规则拼出接口 URL 并直接输出图片；把题目粘在最后一行即可。</p>
+        <textarea id="promptText" rows="14" readonly spellcheck="false"></textarea>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ===================== 视图：API 模式 ===================== -->
+<div id="apiview">
+  <canvas id="apiCanvas"></canvas>
+  <a class="backpill" id="backPill" data-i18n="backStudio">← 打开工作台</a>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================================
+ * 0. 基础工具
+ * ========================================================================= */
+const SERIF = `"Times New Roman", "Nimbus Roman", Georgia, serif`;
+const PALETTE = ['#2563eb', '#dc2626', '#059669', '#7c3aed', '#ea580c', '#0891b2', '#db2777'];
+
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function escapeXml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+/* =========================================================================
+ * 0.5 语言：浏览器语言以 zh 开头用中文，其它一律英文
+ * ========================================================================= */
+const LANG = (String(navigator.language || navigator.userLanguage || 'en').toLowerCase().indexOf('zh') === 0) ? 'zh' : 'en';
+
+const ZH = {
+  pageTitle: 'Math Plot API · 数学绘图接口',
+  toastCopied: '已复制',
+  toastUrlCopied: '接口 URL 已复制',
+  toastPromptCopied: '提示词已复制',
+  toastPng: (w, h) => `PNG 已导出（${w}×${h}）`,
+  rangeHint: (a, b, c, d) => `矩形范围：x ∈ [${a}, ${b}]，y ∈ [${c}, ${d}]`,
+  pxInfo: (w, h, sc, mp, capped) =>
+    `输出像素 <b>${w} × ${h}</b>（${sc}×，${mp} MP）` +
+    (capped ? ' · 已按 4000 万像素上限自动降低倍率' : '') +
+    `<br>限制：单边 60–4000 px，总像素 ≤ 4000 万`,
+  prompt: base => `完整阅读接口文档（README）：
+
+${base}
+
+然后严格按文档里的参数规则，调用绘图接口，把我的题目绘制为图像，发送给我。
+
+【题目】
+（在这里粘贴你的数学题）
+`
+};
+
+const EN = {
+  pageTitle: 'Math Plot API · math plotting API',
+  subtitle: 'URL-driven math plotting API · axes · curves · points · dashed lines · shading · shapes',
+  btnCopyUrl: 'Copy API URL',
+  btnSvg: 'Download SVG',
+  btnPng: 'Download PNG',
+  grpCanvas: 'Canvas',
+  lblW: 'Width',
+  lblH: 'Height',
+  lblScale: 'PNG scale',
+  lblPreset: 'Size preset',
+  optCustom: 'Custom',
+  swGrid: 'Draw grid (off by default)',
+  swTicks: 'Ticks & numbers',
+  swAxis: 'Axes & arrows',
+  grpRange: 'Plot range (two points)',
+  paX: 'Point A · x', paY: 'Point A · y',
+  pbX: 'Point B · x', pbY: 'Point B · y',
+  grpFns: 'Functions',
+  hintFns: 'One per line: <code>expression | name | color</code>. Supports <code>x^2</code>, <code>sin(x)</code>, <code>2x+1</code>, <code>sqrt(x)</code>; a leading <code>y=</code> is optional.',
+  grpPoints: 'Points',
+  hintPoints: 'One per line: <code>x,y | name | color</code>.',
+  grpDashes: 'Dashed lines (axis of symmetry / helpers)',
+  hintDashes: 'One linear equation per line: <code>equation | name | color</code>, e.g. <code>x=1</code>, <code>y=2</code>, <code>y=2x-1</code>, <code>2x+3y=6</code>.',
+  grpShade: 'Shaded regions',
+  hintShade: 'Syntax <code>region | name | color | style</code>. Regions: <code>under(f,a,b[,base])</code>, <code>between(f,g,a,b)</code>, <code>poly(x1,y1,x2,y2,…)</code>, <code>rect(x1,y1,x2,y2)</code>, <code>circle(cx,cy,r)</code>, <code>ellipse(cx,cy,rx,ry)</code>, <code>sector(cx,cy,r,a1,a2)</code>.<br>Styles: <code>solid</code>, <code>hatch</code>, <code>cross</code>, <code>vertical</code>, <code>horizontal</code>, <code>dots</code>; alpha such as <code>solid:0.4</code>.',
+  grpShapes: 'Shapes',
+  hintShapes: 'Syntax <code>shape | name | color | style</code>. Shapes: <code>poly(…)</code>, <code>tri(…)</code>, <code>rect(…)</code>, <code>circle(cx,cy,r)</code>, <code>ellipse(…)</code>, <code>seg(x1,y1,x2,y2)</code>, <code>ray(x1,y1,x2,y2)</code>, <code>line(x1,y1,x2,y2)</code>, <code>arc(cx,cy,r,a1,a2)</code>, <code>sector(…)</code>, <code>angle(vx,vy, ax,ay, bx,by[,r])</code>, <code>right(vx,vy, ax,ay, bx,by[,size])</code> square right-angle mark. Style <code>solid</code> also fills the shape translucently.',
+  grpTraces: 'Construction traces (compass & straightedge)',
+  hintTraces: 'Syntax <code>trace | name | color | style</code>. Thin grey lines drawn underneath everything by default. Types: <code>arc(cx,cy,r,a1,a2)</code>, <code>circle(cx,cy,r)</code>, <code>circle2(cx,cy, px,py)</code> (compass: centre + through-point), <code>arc2(cx,cy, px,py, a1,a2)</code>, <code>arc3(x1,y1,x2,y2,x3,y3)</code>, <code>seg(x1,y1,x2,y2)</code>, <code>ray(x1,y1,x2,y2)</code>, <code>line(x1,y1,x2,y2)</code>, <code>poly(…)</code>, <code>angle(vx,vy, ax,ay, bx,by[,r])</code> angle arc, <code>right(vx,vy, ax,ay, bx,by[,size])</code> square right-angle mark (always square on screen).<br>Style: <code>solid</code>/<code>dashed</code>/<code>dashdot</code>/<code>dotted</code>, combinable with <code>w:1.2</code>, <code>a:0.5</code>, <code>thin</code>, <code>thick</code>.',
+  grpText: 'Text',
+  lblTitle: 'Title',
+  phOptional: 'optional',
+  lblXlabel: 'x-axis label',
+  lblYlabel: 'y-axis label',
+  lblLw: 'Stroke width',
+  grpPresets: 'Presets',
+  chipParabola: 'Parabola + axis',
+  chipArea: 'Shaded area',
+  chipTriangle: 'Geometry',
+  chipCompass: 'Construction',
+  chipTrig: 'Trig functions',
+  chipLines: 'Intersecting lines',
+  chipCircle: 'Circle & tangents',
+  cardApiUrl: 'API URL',
+  cardEmbed: 'HTML embed (inline SVG)',
+  cardPrompt: 'AI prompt · copy & paste to get a figure',
+  btnCopyPrompt: 'Copy prompt',
+  hintPrompt: 'The prompt asks the AI to read the README, build the URL by its rules and return the rendered image. Paste your problem on the last line.',
+  copy: 'Copy',
+  backStudio: '← Open studio',
+  toastCopied: 'Copied',
+  toastUrlCopied: 'API URL copied',
+  toastPromptCopied: 'Prompt copied',
+  toastPng: (w, h) => `PNG exported (${w}×${h})`,
+  rangeHint: (a, b, c, d) => `Rect: x ∈ [${a}, ${b}], y ∈ [${c}, ${d}]`,
+  pxInfo: (w, h, sc, mp, capped) =>
+    `Output <b>${w} × ${h}</b> px (${sc}×, ${mp} MP)` +
+    (capped ? ' · scale lowered to stay under the 40 MP limit' : '') +
+    `<br>Limits: 60–4000 px per side, ≤ 40 MP total`,
+  prompt: base => `Read the full API documentation (README):
+
+${base}
+
+Then, strictly following the parameter rules in the document, call the plotting API, render my problem as an image, and send it to me.
+
+【Problem】
+(paste your math problem here)
+`
+};
+
+function T(key, ...args) {
+  const dict = LANG === 'zh' ? ZH : EN;
+  let v = dict[key];
+  if (v === undefined) v = EN[key];
+  if (v === undefined) v = ZH[key];
+  if (v === undefined) return key;
+  return typeof v === 'function' ? v(...args) : v;
+}
+
+/** 中文就是 HTML 里写好的原文，只有英文时才替换 */
+function applyI18n() {
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  document.title = T('pageTitle');
+  if (LANG === 'zh') return;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const v = EN[el.dataset.i18n];
+    if (v) el.textContent = v;
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    const v = EN[el.dataset.i18nHtml];
+    if (v) el.innerHTML = v;
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const v = EN[el.dataset.i18nPlaceholder];
+    if (v) el.setAttribute('placeholder', v);
+  });
+}
+
+/* 图形/预设里夹带的中文标签 → 英文 */
+const TOKENS = [
+  ['两条直线的交点', 'Intersection of two lines'],
+  ['尺规作图：作 ∠AOB 的平分线', 'Bisect ∠AOB (compass & straightedge)'],
+  ['曲边区域与阴影面积', 'Area of a curved region'],
+  ['三角形 ABC', 'Triangle ABC'],
+  ['圆 x² + y² = 16', 'Circle x² + y² = 16'],
+  ['以 O 为心，4 为半径', 'centre O, radius 4'],
+  ['交于 P', 'meet at P'],
+  ['以 O 为心', 'centre O'],
+  ['平分线', 'bisector'],
+  ['对称轴', 'Axis of symmetry'],
+  ['顶点', 'Vertex'],
+  ['切线', 'Tangent'],
+  ['中线', 'Median'],
+  ['交点', 'Intersection'],
+  ['上半圆', 'Upper half'],
+  ['面积', 'Area'],
+  ['阴影', 'Shading']
+];
+function tok(s) {
+  if (LANG === 'zh' || !s) return s;
+  let out = String(s);
+  for (const [zh, en] of TOKENS) out = out.split(zh).join(en);
+  return out;
+}
+
+/* 表达式/图形解析错误 → 英文 */
+const ERR_PAIRS = [
+  ['未知函数：', 'Unknown function: '],
+  ['未知符号：', 'Unknown symbol: '],
+  ['缺少右括号 )', 'Missing ")"'],
+  ['表达式不完整', 'Incomplete expression'],
+  ['表达式尾部多余内容', 'Unexpected trailing content'],
+  ['多余的符号：', 'Unexpected token: '],
+  ['数字格式错误：', 'Bad number: '],
+  ['无法识别的字符：', 'Unrecognized character: '],
+  ['未知阴影类型：', 'Unknown region type: '],
+  ['未知图形类型：', 'Unknown shape type: '],
+  ['未知痕迹类型：', 'Unknown trace type: '],
+  ['三点共线，画不出圆弧', 'the three points are collinear, no arc through them'],
+  ['circle2 的两点不能重合', 'circle2 needs two distinct points'],
+  ['arc2 的两点不能重合', 'arc2 needs two distinct points'],
+  ['ray 的两点不能重合', 'ray needs two distinct points'],
+  ['line 的两点不能重合', 'line needs two distinct points'],
+  ['right 的顶点与方向点不能重合', 'right needs a vertex distinct from both points'],
+  ['right 只能标直角，当前夹角约 ', 'right only marks 90°, but the angle is about '],
+  ['（要标任意角请用 angle）', ' (use angle for any other angle)'],
+  ['circle 半径要大于 0', 'circle needs a radius greater than 0'],
+  ['虚线需要写成方程，例如 x=1 或 y=2x-1', 'A dashed line must be an equation, e.g. x=1 or y=2x-1'],
+  ['虚线方程无效：', 'Invalid line equation: '],
+  ['函数在区间内无有效取值', 'No valid function values in the interval'],
+  ['需要偶数个坐标', 'needs an even number of coordinates'],
+  ['需要 3~4 个参数', 'needs 3–4 arguments'],
+  ['需要 4 个参数', 'needs 4 arguments'],
+  ['应写成 type(a, b, …)', 'expected form: type(a, b, …)']
+];
+function trErr(msg) {
+  if (LANG === 'zh') return msg;
+  let out = String(msg)
+    .replace(/^阴影「(.*?)」：/, 'Region "$1": ')
+    .replace(/^图形「(.*?)」：/, 'Shape "$1": ')
+    .replace(/^函数「(.*?)」：/, 'Function "$1": ')
+    .replace(/^虚线「(.*?)」：/, 'Line "$1": ')
+    .replace(/^痕迹「(.*?)」：/, 'Trace "$1": ')
+    .replace(/^点「(.*?)」缺少 x 或 y 坐标$/, 'Point "$1": missing x or y coordinate')
+    .replace(/ 需要数值$/, ': expected a number');
+  for (const [zh, en] of ERR_PAIRS) out = out.split(zh).join(en);
+  return out;
+}
+
+/* =========================================================================
+ * 1. 数学表达式引擎（递归下降 + 隐式乘法）
+ * ========================================================================= */
+const CONSTS = { pi: Math.PI, 'π': Math.PI, e: Math.E, tau: Math.PI * 2 };
+const FUNCS = {
+  sin: Math.sin, cos: Math.cos, tan: Math.tan,
+  cot: x => 1 / Math.tan(x), sec: x => 1 / Math.cos(x), csc: x => 1 / Math.sin(x),
+  asin: Math.asin, acos: Math.acos, atan: Math.atan,
+  sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+  sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs, sign: Math.sign,
+  exp: Math.exp,
+  ln: Math.log,
+  lg: Math.log10,
+  log: (a, b) => (b === undefined ? Math.log10(a) : Math.log(a) / Math.log(b)),
+  log2: Math.log2,
+  floor: Math.floor, ceil: Math.ceil, round: Math.round,
+  min: Math.min, max: Math.max,
+  pow: Math.pow, mod: (a, b) => a % b,
+  atan2: Math.atan2
+};
+
+function tokenize(src) {
+  const toks = [];
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1] || ''))) {
+      let j = i;
+      while (j < src.length && /[0-9.]/.test(src[j])) j++;
+      const raw = src.slice(i, j);
+      const v = parseFloat(raw);
+      if (!isFinite(v)) throw new Error('数字格式错误：' + raw);
+      toks.push({ k: 'num', v });
+      i = j;
+      continue;
+    }
+    if (/[a-zA-Z_π]/.test(c)) {
+      let j = i;
+      while (j < src.length && /[a-zA-Z_0-9π]/.test(src[j])) j++;
+      toks.push({ k: 'id', v: src.slice(i, j).toLowerCase() });
+      i = j;
+      continue;
+    }
+    if ('+-*/^(),'.includes(c)) {
+      toks.push({ k: 'op', v: c });
+      i++;
+      continue;
+    }
+    throw new Error('无法识别的字符：' + c);
+  }
+  return toks;
+}
+
+/**
+ * 编译表达式。
+ * vars: 允许的变量名数组，例如 ['x'] 或 ['x','y']
+ * 返回 (scope) => number，scope 是 {x, y}
+ */
+function compile(expr, vars = ['x']) {
+  const src = String(expr).trim().replace(/^[yY]\s*=\s*/, (m, off) => (off === 0 ? '' : m));
+  const toks = tokenize(src);
+  let pos = 0;
+  const peek = () => toks[pos];
+  const isOp = (t, v) => t && t.k === 'op' && t.v === v;
+
+  function eat(v) {
+    if (isOp(peek(), v)) { pos++; return true; }
+    return false;
+  }
+  function parseE() {
+    let a = parseT();
+    for (;;) {
+      const t = peek();
+      if (isOp(t, '+') || isOp(t, '-')) { pos++; a = { type: 'bin', op: t.v, a, b: parseT() }; }
+      else break;
+    }
+    return a;
+  }
+  function parseT() {
+    let a = parseU();
+    for (;;) {
+      const t = peek();
+      if (isOp(t, '*') || isOp(t, '/')) { pos++; a = { type: 'bin', op: t.v, a, b: parseU() }; }
+      else if (t && (t.k === 'num' || t.k === 'id' || isOp(t, '('))) {
+        a = { type: 'bin', op: '*', a, b: parseU() };  // 隐式乘法：2x, 3(x+1), 2sin(x)
+      } else break;
+    }
+    return a;
+  }
+  function parseU() {
+    const t = peek();
+    if (isOp(t, '-') || isOp(t, '+')) {
+      pos++;
+      const a = parseU();
+      return t.v === '-' ? { type: 'neg', a } : a;
+    }
+    return parseP();
+  }
+  function parseP() {
+    const base = parsePrimary();
+    if (isOp(peek(), '^')) { pos++; return { type: 'bin', op: '^', a: base, b: parseU() }; }
+    return base;
+  }
+  function parsePrimary() {
+    const t = peek();
+    if (!t) throw new Error('表达式不完整');
+    if (t.k === 'num') { pos++; return { type: 'num', v: t.v }; }
+    if (t.k === 'id') {
+      pos++;
+      const name = t.v;
+      if (Object.prototype.hasOwnProperty.call(CONSTS, name)) return { type: 'num', v: CONSTS[name] };
+      if (vars.includes(name)) return { type: 'var', name };
+      if (isOp(peek(), '(')) {
+        pos++;
+        const args = [];
+        if (!isOp(peek(), ')')) {
+          do { args.push(parseE()); } while (eat(','));
+        }
+        if (!eat(')')) throw new Error('缺少右括号 )');
+        if (!FUNCS[name]) throw new Error('未知函数：' + name);
+        return { type: 'call', name, args };
+      }
+      throw new Error('未知符号：' + name);
+    }
+    if (isOp(t, '(')) {
+      pos++;
+      const e = parseE();
+      if (!eat(')')) throw new Error('缺少右括号 )');
+      return e;
+    }
+    throw new Error('多余的符号：' + t.v);
+  }
+
+  const ast = parseE();
+  if (pos < toks.length) throw new Error('表达式尾部多余内容');
+
+  return function evaluate(scope) {
+    const x = scope.x, y = scope.y || 0;
+    function ev(n) {
+      switch (n.type) {
+        case 'num': return n.v;
+        case 'var': return n.name === 'y' ? y : x;
+        case 'neg': return -ev(n.a);
+        case 'bin': {
+          const a = ev(n.a), b = ev(n.b);
+          switch (n.op) {
+            case '+': return a + b;
+            case '-': return a - b;
+            case '*': return a * b;
+            case '/': return a / b;
+            case '^': return Math.pow(a, b);
+          }
+          return NaN;
+        }
+        case 'call': {
+          const f = FUNCS[n.name];
+          const a = n.args.map(ev);
+          return f.apply(null, a);
+        }
+      }
+      return NaN;
+    }
+    return ev(ast);
+  };
+}
+
+/* =========================================================================
+ * 2. 参数
+ * ========================================================================= */
+const LIMITS = { minSide: 60, maxSide: 4000, maxPixels: 40000000 };
+const SHADE_STYLES = ['solid', 'hatch', 'cross', 'vertical', 'horizontal', 'dots'];
+
+function defaultParams() {
+  return {
+    width: 900, height: 600, pad: 24, scale: 2,
+    xmin: -10, xmax: 10, ymin: -6, ymax: 6,
+    grid: false, gridStepX: null, gridStepY: null,
+    axis: true, ticks: true,
+    fns: [], points: [], dashes: [], shade: [], shapes: [], traces: [],
+    hatchSpacing: 8,
+    title: '', xlabel: '', ylabel: '',
+    bg: '#ffffff', gridColor: '#e2e8f0', axisColor: '#1e293b', textColor: '#1e293b',
+    lineWidth: 2.2, pointRadius: 4.5,
+    ui: true
+  };
+}
+
+function parseNum(v, dflt) {
+  if (v === null || v === undefined || v === '') return dflt;
+  const n = parseFloat(v);
+  return isFinite(n) ? n : dflt;
+}
+function parseBool(v, dflt) {
+  if (v === null || v === undefined || v === '') return dflt;
+  const s = String(v).toLowerCase();
+  if (['1', 'true', 'yes', 'on'].includes(s)) return true;
+  if (['0', 'false', 'no', 'off'].includes(s)) return false;
+  return dflt;
+}
+
+/** 解析 "主内容 | 名称 | 颜色 | 样式" 列表 */
+const STYLE_RE = /^(solid|hatch|cross|vertical|horizontal|dots)(:[0-9.]+)?$/i;
+function looksLikeColor(s) { return /^#?[0-9a-fA-F]{3,8}$/.test(String(s || '').trim()); }
+function looksLikeStyle(s) {
+  const t = String(s || '').trim().toLowerCase();
+  if (!t) return false;
+  if (STYLE_RE.test(t)) return true;
+  if (/^(dashed|dash|dashdot|dotted|dot|thin|thick|faint)$/.test(t)) return true;
+  return /^(w|lw|width|a|alpha|opacity):[0-9.]+$/.test(t);
+}
+function parseItems(raw) {
+  if (!raw) return [];
+  const lines = Array.isArray(raw) ? raw : String(raw).split(/[;\n]+/);
+  const out = [];
+  for (const line of lines) {
+    const s = String(line).trim();
+    if (!s || s.startsWith('#')) continue;
+    const parts = s.split('|').map(t => t.trim());
+    const main = parts[0] || '';
+    let label = parts[1] || '';
+    let color = parts[2] || '';
+    let style = parts[3] || '';
+    // 三段写法 main | 颜色 | 样式（省掉名称）
+    if (parts.length === 3 && looksLikeColor(label) && looksLikeStyle(color)) {
+      style = color; color = label; label = '';
+    }
+    if (looksLikeColor(label) && !color) { color = label; label = ''; }
+    if (color && !color.startsWith('#') && /^[0-9a-fA-F]{3,8}$/.test(color)) color = '#' + color;
+    if (!style && color && STYLE_RE.test(color)) { style = color; color = ''; }
+    if (!main) continue;
+    out.push({ main, label, color, style });
+  }
+  return out;
+}
+
+function paramsFromQuery(qs) {
+  const p = defaultParams();
+  p.width = clamp(parseNum(qs.get('w') || qs.get('width'), 900), 60, 6000);
+  p.height = clamp(parseNum(qs.get('h') || qs.get('height'), 600), 60, 6000);
+  p.pad = clamp(parseNum(qs.get('pad'), 24), 0, 200);
+  p.scale = clamp(parseNum(qs.get('scale') || qs.get('dpi'), 2), 0.5, 6);
+
+  // 渲染范围：优先 p1/p2 两个点，其次 range
+  const p1 = (qs.get('p1') || '').split(',').map(Number);
+  const p2 = (qs.get('p2') || '').split(',').map(Number);
+  const rg = (qs.get('range') || '').split(',').map(Number);
+  if (p1.length === 2 && p1.every(isFinite) && p2.length === 2 && p2.every(isFinite)) {
+    p.xmin = Math.min(p1[0], p2[0]); p.xmax = Math.max(p1[0], p2[0]);
+    p.ymin = Math.min(p1[1], p2[1]); p.ymax = Math.max(p1[1], p2[1]);
+  } else if (rg.length === 4 && rg.every(isFinite)) {
+    p.xmin = rg[0]; p.xmax = rg[1]; p.ymin = rg[2]; p.ymax = rg[3];
+  } else {
+    p.xmin = parseNum(qs.get('xmin'), p.xmin);
+    p.xmax = parseNum(qs.get('xmax'), p.xmax);
+    p.ymin = parseNum(qs.get('ymin'), p.ymin);
+    p.ymax = parseNum(qs.get('ymax'), p.ymax);
+  }
+  if (p.xmax <= p.xmin) p.xmax = p.xmin + 1;
+  if (p.ymax <= p.ymin) p.ymax = p.ymin + 1;
+
+  p.grid = parseBool(qs.get('grid'), false);
+  p.axis = parseBool(qs.get('axis'), true);
+  p.ticks = parseBool(qs.get('ticks'), true);
+  const gs = (qs.get('gridStep') || qs.get('step') || '').split(',').map(Number);
+  if (gs.length === 2 && gs.every(isFinite) && gs[0] > 0 && gs[1] > 0) { p.gridStepX = gs[0]; p.gridStepY = gs[1]; }
+
+  p.fns = parseItems(qs.get('fns') || qs.get('fn') || '');
+  p.points = parseItems(qs.get('points') || qs.get('pt') || '');
+  p.dashes = parseItems(qs.get('dashes') || qs.get('dash') || '');
+  p.shade = parseItems(qs.get('shade') || qs.get('shades') || qs.get('fill') || '');
+  p.shapes = parseItems(qs.get('shapes') || qs.get('shape') || qs.get('figures') || '');
+  p.traces = parseItems(qs.get('traces') || qs.get('trace') || qs.get('marks') || qs.get('compass') || '');
+  p.hatchSpacing = clamp(parseNum(qs.get('hatchSpacing') || qs.get('hs'), 8), 3, 40);
+
+  p.title = qs.get('title') || '';
+  p.xlabel = qs.get('xlabel') || '';
+  p.ylabel = qs.get('ylabel') || '';
+  p.bg = qs.get('bg') || p.bg;
+  p.gridColor = qs.get('gridColor') || p.gridColor;
+  p.axisColor = qs.get('axisColor') || p.axisColor;
+  p.textColor = qs.get('textColor') || p.textColor;
+  p.lineWidth = clamp(parseNum(qs.get('lw') || qs.get('stroke'), 2.2), 0.5, 12);
+  p.pointRadius = clamp(parseNum(qs.get('r'), 4.5), 1, 20);
+  p.ui = parseBool(qs.get('ui'), false);
+  applySizeLimits(p);
+  return p;
+}
+
+/** 像素大小限制：单边 ≤ 4000 px，总输出像素 ≤ 4000 万 */
+function applySizeLimits(p) {
+  p.width = clamp(Math.round(p.width), LIMITS.minSide, LIMITS.maxSide);
+  p.height = clamp(Math.round(p.height), LIMITS.minSide, LIMITS.maxSide);
+  const maxScale = Math.sqrt(LIMITS.maxPixels / (p.width * p.height));
+  const capped = Math.max(0.5, Math.round(maxScale * 100) / 100);
+  p.scaleCapped = p.scale > capped;
+  if (p.scale > capped) p.scale = capped;
+  return p;
+}
+
+/* =========================================================================
+ * 3. 场景构建
+ * ========================================================================= */
+function niceStep(span, target) {
+  const raw = span / Math.max(1, target);
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / mag;
+  let step;
+  if (norm <= 1) step = 1;
+  else if (norm <= 2) step = 2;
+  else if (norm <= 2.5) step = 2.5;
+  else if (norm <= 5) step = 5;
+  else step = 10;
+  return step * mag;
+}
+
+function fmtNum(n, step) {
+  if (Math.abs(n) < Math.abs(step) / 1e6) return '0';
+  if (Math.abs(n) >= 1e6 || (Math.abs(n) < 1e-4 && n !== 0)) {
+    return n.toExponential(1).replace('e+', 'e').replace('e-0', 'e-');
+  }
+  let d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+  d = Math.min(d, 6);
+  let s = n.toFixed(d);
+  if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
+  if (s === '-0') s = '0';
+  return s;
+}
+
+/** Liang–Barsky 线段裁剪 */
+function clipSeg(x0, y0, x1, y1, r) {
+  let t0 = 0, t1 = 1;
+  const dx = x1 - x0, dy = y1 - y0;
+  const P = [-dx, dx, -dy, dy];
+  const Q = [x0 - r.x0, r.x1 - x0, y0 - r.y0, r.y1 - y0];
+  for (let i = 0; i < 4; i++) {
+    if (P[i] === 0) {
+      if (Q[i] < 0) return null;
+    } else {
+      const t = Q[i] / P[i];
+      if (P[i] < 0) {
+        if (t > t1) return null;
+        if (t > t0) t0 = t;
+      } else {
+        if (t < t0) return null;
+        if (t < t1) t1 = t;
+      }
+    }
+  }
+  return [[x0 + t0 * dx, y0 + t0 * dy], [x0 + t1 * dx, y0 + t1 * dy]];
+}
+
+function clipPolyline(pts, r) {
+  const out = [];
+  let cur = null;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const c = clipSeg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], r);
+    if (!c) {
+      if (cur && cur.length > 1) out.push(cur);
+      cur = null;
+      continue;
+    }
+    if (!cur) {
+      cur = [c[0], c[1]];
+    } else {
+      const last = cur[cur.length - 1];
+      if (Math.abs(last[0] - c[0][0]) < 1e-6 && Math.abs(last[1] - c[0][1]) < 1e-6) cur.push(c[1]);
+      else {
+        if (cur.length > 1) out.push(cur);
+        cur = [c[0], c[1]];
+      }
+    }
+  }
+  if (cur && cur.length > 1) out.push(cur);
+  return out;
+}
+
+/** 把线性方程（如 "2x+3y=6"）转成 A x + B y = C */
+function parseLinear(equation) {
+  const parts = String(equation).split('=');
+  if (parts.length !== 2) throw new Error('虚线需要写成方程，例如 x=1 或 y=2x-1');
+  const lhs = compile(parts[0], ['x', 'y']);
+  const rhs = compile(parts[1], ['x', 'y']);
+  const f = s => lhs(s) - rhs(s);
+  const f0 = f({ x: 0, y: 0 });
+  const A = f({ x: 1, y: 0 }) - f0;
+  const B = f({ x: 0, y: 1 }) - f0;
+  const C = -f0;
+  if (Math.abs(A) < 1e-12 && Math.abs(B) < 1e-12) throw new Error('虚线方程无效：' + equation);
+  return { A, B, C };
+}
+
+/* ---------- 形状 / 阴影 通用工具 ---------- */
+
+/** 按顶层逗号切分参数：poly(0,0, 2,0) → ['0','0','2','0']，max(x,1) 不受影响 */
+function splitArgs(s) {
+  const out = [];
+  let depth = 0, cur = '';
+  for (const ch of String(s)) {
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur.trim());
+  return out.filter((v, i) => v !== '' || i === 0);
+}
+
+/** "under(x^2, 0, 2)" → { type:'under', args:['x^2','0','2'] } */
+function parseSpec(spec) {
+  const m = /^([A-Za-z_][A-Za-z0-9_]*)\s*\((.*)\)$/.exec(String(spec).trim());
+  if (!m) throw new Error('应写成 type(a, b, …)，例如 under(x^2, 0, 2)');
+  return { type: m[1].toLowerCase(), args: splitArgs(m[2]) };
+}
+
+function bboxOf(pts) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pts) {
+    if (p[0] < x0) x0 = p[0];
+    if (p[0] > x1) x1 = p[0];
+    if (p[1] < y0) y0 = p[1];
+    if (p[1] > y1) y1 = p[1];
+  }
+  return { x0, y0, x1, y1 };
+}
+
+function centroidOf(pts) {
+  let sx = 0, sy = 0;
+  for (const p of pts) { sx += p[0]; sy += p[1]; }
+  return [sx / (pts.length || 1), sy / (pts.length || 1)];
+}
+
+/** 折线上按长度取中点，附带该处的单位法线 → [x, y, nx, ny] */
+function midOfPolyline(pts) {
+  if (!pts || !pts.length) return null;
+  if (pts.length === 1) return [pts[0][0], pts[0][1], 0, 1];
+  const d = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += d(pts[i - 1], pts[i]);
+  let half = total / 2, acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const seg = d(pts[i - 1], pts[i]);
+    if (acc + seg >= half) {
+      const t = seg ? (half - acc) / seg : 0;
+      const x = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t;
+      const y = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t;
+      let nx = -(pts[i][1] - pts[i - 1][1]) / (seg || 1);
+      let ny = (pts[i][0] - pts[i - 1][0]) / (seg || 1);
+      // 法线统一朝下（竖直时朝左），让标签落在线的外侧
+      if (ny < -1e-6 || (Math.abs(ny) <= 1e-6 && nx > 0)) { nx = -nx; ny = -ny; }
+      return [x, y, nx, ny];
+    }
+    acc += seg;
+  }
+  const last = pts[pts.length - 1];
+  return [last[0], last[1], 0, 1];
+}
+
+/** 多边形裁到矩形（Sutherland–Hodgman） */
+function lerpX(a, b, x) { const t = (x - a[0]) / ((b[0] - a[0]) || 1e-12); return [x, a[1] + (b[1] - a[1]) * t]; }
+function lerpY(a, b, y) { const t = (y - a[1]) / ((b[1] - a[1]) || 1e-12); return [a[0] + (b[0] - a[0]) * t, y]; }
+function clipEdge(pts, inside, cross) {
+  const out = [];
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const cur = pts[i], prev = pts[(i - 1 + n) % n];
+    const ci = inside(cur), pi = inside(prev);
+    if (ci) {
+      if (!pi) out.push(cross(prev, cur));
+      out.push(cur);
+    } else if (pi) out.push(cross(prev, cur));
+  }
+  return out;
+}
+function clipPolygonRect(pts, r) {
+  if (!pts || pts.length < 3) return [];
+  let out = pts.slice();
+  out = clipEdge(out, p => p[0] >= r.x0, (a, b) => lerpX(a, b, r.x0));
+  if (out.length < 3) return [];
+  out = clipEdge(out, p => p[0] <= r.x1, (a, b) => lerpX(a, b, r.x1));
+  if (out.length < 3) return [];
+  out = clipEdge(out, p => p[1] >= r.y0, (a, b) => lerpY(a, b, r.y0));
+  if (out.length < 3) return [];
+  out = clipEdge(out, p => p[1] <= r.y1, (a, b) => lerpY(a, b, r.y1));
+  return out.length < 3 ? [] : out;
+}
+
+/** 一组平行短线（用于斜线阴影），只在 bbox 内生成，实际裁切交给 clip */
+function hatchSegs(bb, spacing, angleDeg) {
+  const a = angleDeg * Math.PI / 180;
+  const dx = Math.cos(a), dy = Math.sin(a);
+  const nx = -dy, ny = dx;
+  const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2;
+  const R = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 2;
+  const step = Math.max(3, spacing);
+  const kMax = Math.ceil(R / step) + 1;
+  const segs = [];
+  for (let k = -kMax; k <= kMax; k++) {
+    const ox = cx + nx * (k * step), oy = cy + ny * (k * step);
+    const c = clipSeg(ox - dx * R, oy - dy * R, ox + dx * R, oy + dy * R, bb);
+    if (c) segs.push(c);
+  }
+  return segs;
+}
+
+function dotPts(bb, spacing) {
+  const step = Math.max(6, spacing * 1.6);
+  const out = [];
+  for (let y = bb.y0 + step / 2; y < bb.y1; y += step) {
+    for (let x = bb.x0 + step / 2; x < bb.x1; x += step) out.push([x, y]);
+  }
+  return out.slice(0, 6000);
+}
+
+function hexToRgb(hex) {
+  let h = String(hex || '').trim().replace('#', '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return { r: 37, g: 99, b: 235 };
+  return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
+}
+function rgba(hex, a) { const c = hexToRgb(hex); return `rgba(${c.r},${c.g},${c.b},${a})`; }
+
+/** 采样函数曲线（跳过无定义的点） */
+function sampleCurve(expr, a, b, n) {
+  const f = compile(expr, ['x']);
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const x = a + (b - a) * (i / n);
+    let y = NaN;
+    try { y = f({ x }); } catch (e) { y = NaN; }
+    if (isFinite(y)) pts.push([x, y]);
+  }
+  if (pts.length < 2) throw new Error('函数在区间内无有效取值');
+  return pts;
+}
+
+/** 解析阴影区域 → 数据坐标点列 */
+function buildRegion(spec, p) {
+  const { type, args } = parseSpec(spec);
+  const n = clamp(Math.round(p.width * 1.2), 200, 4000);
+  const num = (i, name) => {
+    const v = parseFloat(args[i]);
+    if (!isFinite(v)) throw new Error(name + ' 需要数值');
+    return v;
+  };
+  const span = (a, b) => {
+    a = clamp(a, p.xmin, p.xmax); b = clamp(b, p.xmin, p.xmax);
+    if (a > b) { const t = a; a = b; b = t; }
+    return [a, b];
+  };
+  let data = [];
+  switch (type) {
+    case 'under': case 'area': {
+      if (args.length < 3) throw new Error('under(表达式, a, b [, 基准线]) 需要 3~4 个参数');
+      const [a, b] = span(num(1, 'a'), num(2, 'b'));
+      const base = args.length > 3 ? num(3, '基准线') : 0;
+      data = sampleCurve(args[0], a, b, n);
+      data.push([b, base], [a, base]);
+      break;
+    }
+    case 'between': {
+      if (args.length < 4) throw new Error('between(f, g, a, b) 需要 4 个参数');
+      const [a, b] = span(num(2, 'a'), num(3, 'b'));
+      const top = sampleCurve(args[0], a, b, n);
+      const bot = sampleCurve(args[1], a, b, n).reverse();
+      data = top.concat(bot);
+      break;
+    }
+    case 'poly': case 'tri': case 'triangle': {
+      const nums = args.map(Number);
+      if (nums.length < 6 || nums.length % 2 !== 0) throw new Error('poly 需要偶数个坐标，如 poly(0,0, 2,0, 1,3)');
+      for (let i = 0; i < nums.length; i += 2) data.push([nums[i], nums[i + 1]]);
+      break;
+    }
+    case 'rect': {
+      const x1 = num(0, 'x1'), y1 = num(1, 'y1'), x2 = num(2, 'x2'), y2 = num(3, 'y2');
+      data = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+      break;
+    }
+    case 'circle': case 'ellipse': {
+      const cx = num(0, 'cx'), cy = num(1, 'cy');
+      const rx = num(2, 'rx'), ry = type === 'ellipse' ? num(3, 'ry') : rx;
+      for (let i = 0; i < 144; i++) {
+        const t = i / 144 * Math.PI * 2;
+        data.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]);
+      }
+      break;
+    }
+    case 'sector': {
+      const cx = num(0, 'cx'), cy = num(1, 'cy'), r = num(2, 'r');
+      const a1 = num(3, 'a1') * Math.PI / 180, a2 = num(4, 'a2') * Math.PI / 180;
+      const steps = Math.max(12, Math.round(Math.abs(a2 - a1) / (Math.PI * 2) * 144));
+      data.push([cx, cy]);
+      for (let i = 0; i <= steps; i++) {
+        const t = a1 + (a2 - a1) * (i / steps);
+        data.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+      }
+      break;
+    }
+    default:
+      throw new Error('未知阴影类型：' + type + '（可用 under / between / poly / rect / circle / ellipse / sector）');
+  }
+  return data;
+}
+
+/** 方形直角标：顶点 + 两个方向点 → 像素直角折线（在屏幕上恒为正方形） */
+function rightAnglePts(vx, vy, ax, ay, bx, by, size, X, Y) {
+  const V = [X(vx), Y(vy)], A = [X(ax), Y(ay)], B = [X(bx), Y(by)];
+  const ux = A[0] - V[0], uy = A[1] - V[1], wx = B[0] - V[0], wy = B[1] - V[1];
+  const lu = Math.hypot(ux, uy), lw = Math.hypot(wx, wy);
+  if (!(lu > 1e-6) || !(lw > 1e-6)) throw new Error('right 的顶点与方向点不能重合');
+  const ang = Math.acos(clamp((ux * wx + uy * wy) / (lu * lw), -1, 1)) * 180 / Math.PI;
+  if (Math.abs(ang - 90) > 6) {
+    throw new Error('right 只能标直角，当前夹角约 ' + ang.toFixed(1) + '°（要标任意角请用 angle）');
+  }
+  const s = clamp(size || 13, 4, 80);
+  const u = [ux / lu, uy / lu], w = [wx / lw, wy / lw];
+  const pts = [
+    [V[0] + u[0] * s, V[1] + u[1] * s],
+    [V[0] + u[0] * s + w[0] * s, V[1] + u[1] * s + w[1] * s],
+    [V[0] + w[0] * s, V[1] + w[1] * s]
+  ];
+  pts.__px = true;
+  return pts;
+}
+
+/** 解析图形 → 像素坐标点列（closed 时首尾相连） */
+function shapePoints(spec, p, X, Y) {
+  const { type, args } = parseSpec(spec);
+  const num = (i, name) => {
+    const v = parseFloat(args[i]);
+    if (!isFinite(v)) throw new Error(name + ' 需要数值');
+    return v;
+  };
+  const N = 144;
+  let data = [], closed = true;
+  switch (type) {
+    case 'poly': case 'tri': case 'triangle': {
+      const nums = args.map(Number);
+      if (nums.length < 6 || nums.length % 2 !== 0) throw new Error('poly 需要偶数个坐标，如 poly(0,0, 2,0, 1,3)');
+      for (let i = 0; i < nums.length; i += 2) data.push([nums[i], nums[i + 1]]);
+      break;
+    }
+    case 'rect': {
+      const x1 = num(0, 'x1'), y1 = num(1, 'y1'), x2 = num(2, 'x2'), y2 = num(3, 'y2');
+      data = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+      break;
+    }
+    case 'seg': case 'segment': {
+      data = [[num(0, 'x1'), num(1, 'y1')], [num(2, 'x2'), num(3, 'y2')]];
+      closed = false;
+      break;
+    }
+    case 'ray': {
+      const x1 = num(0, 'x1'), y1 = num(1, 'y1');
+      const dx = num(2, 'x2') - x1, dy = num(3, 'y2') - y1;
+      const L = Math.hypot(dx, dy);
+      if (!(L > 1e-9)) throw new Error('ray 的两点不能重合');
+      const reach = Math.hypot(p.xmax - p.xmin, p.ymax - p.ymin) * 3;
+      data = [[x1, y1], [x1 + dx / L * reach, y1 + dy / L * reach]];
+      closed = false;
+      break;
+    }
+    case 'line': {
+      const x1 = num(0, 'x1'), y1 = num(1, 'y1');
+      const dx = num(2, 'x2') - x1, dy = num(3, 'y2') - y1;
+      const L = Math.hypot(dx, dy);
+      if (!(L > 1e-9)) throw new Error('line 的两点不能重合');
+      const reach = Math.hypot(p.xmax - p.xmin, p.ymax - p.ymin) * 3;
+      data = [[x1 - dx / L * reach, y1 - dy / L * reach], [x1 + dx / L * reach, y1 + dy / L * reach]];
+      closed = false;
+      break;
+    }
+    case 'circle': case 'ellipse': {
+      const cx = num(0, 'cx'), cy = num(1, 'cy');
+      const rx = num(2, 'rx'), ry = type === 'ellipse' ? num(3, 'ry') : rx;
+      for (let i = 0; i < N; i++) {
+        const t = i / N * Math.PI * 2;
+        data.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]);
+      }
+      break;
+    }
+    case 'arc': case 'sector': {
+      const cx = num(0, 'cx'), cy = num(1, 'cy'), r = num(2, 'r');
+      const a1 = num(3, 'a1') * Math.PI / 180, a2 = num(4, 'a2') * Math.PI / 180;
+      const steps = Math.max(10, Math.round(Math.abs(a2 - a1) / (Math.PI * 2) * N));
+      for (let i = 0; i <= steps; i++) {
+        const t = a1 + (a2 - a1) * (i / steps);
+        data.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+      }
+      if (type === 'sector') { data.push([cx, cy]); closed = true; }
+      else closed = false;
+      break;
+    }
+    case 'angle': {
+      // angle(vx,vy, ax,ay, bx,by [, r])：以 (vx,vy) 为顶点，画出两射线间的角弧
+      const vx = num(0, 'vx'), vy = num(1, 'vy');
+      const ax = num(2, 'ax'), ay = num(3, 'ay');
+      const bx = num(4, 'bx'), by = num(5, 'by');
+      const r = args.length > 6 ? num(6, 'r') : 0.7;
+      const a1 = Math.atan2(ay - vy, ax - vx);
+      const a2 = Math.atan2(by - vy, bx - vx);
+      let diff = a2 - a1;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      for (let i = 0; i <= 28; i++) {
+        const t = a1 + diff * (i / 28);
+        data.push([vx + r * Math.cos(t), vy + r * Math.sin(t)]);
+      }
+      closed = false;
+      break;
+    }
+    case 'right': case 'square': case 'rightangle': {
+      // right(vx,vy, ax,ay, bx,by [, 边长px])：方形直角标
+      return rightAnglePts(
+        num(0, 'vx'), num(1, 'vy'), num(2, 'ax'), num(3, 'ay'), num(4, 'bx'), num(5, 'by'),
+        args.length > 6 ? num(6, 'size') : 13, X, Y
+      );
+    }
+    default:
+      throw new Error('未知图形类型：' + type + '（可用 poly / rect / circle / ellipse / arc / sector / seg / ray / line / angle / right）');
+  }
+  const big = 1e5;
+  const pts = data.map(([x, y]) => [
+    X(clamp(x, p.xmin - big, p.xmax + big)),
+    Y(clamp(y, p.ymin - big, p.ymax + big))
+  ]);
+  if (closed && pts.length > 2) pts.push(pts[0]);
+  return pts;
+}
+
+/* ---------- 尺规作图痕迹 ---------- */
+const TRACE_DASH = {
+  solid: null,
+  dashed: [7, 5],
+  dash: [7, 5],
+  dashdot: [9, 4, 2, 4],
+  dotted: [2, 4],
+  dot: [2, 4]
+};
+
+/** "dashed,w:1,a:.6" → { dash, w, alpha } */
+function parseTraceStyle(style) {
+  const out = { dash: null, w: null, alpha: null };
+  if (!style) return out;
+  for (const raw of String(style).split(/[,;]+/)) {
+    const tok = raw.trim().toLowerCase();
+    if (!tok) continue;
+    if (TRACE_DASH[tok] !== undefined) { out.dash = TRACE_DASH[tok]; continue; }
+    if (tok === 'faint') { out.alpha = 0.55; continue; }
+    if (tok === 'thin') { out.w = 0.85; continue; }
+    if (tok === 'thick') { out.w = 2.4; continue; }
+    let m = /^(?:w|lw|width):([0-9.]+)$/.exec(tok);
+    if (m) { out.w = clamp(parseFloat(m[1]), 0.3, 12); continue; }
+    m = /^(?:a|alpha|opacity):([0-9.]+)$/.exec(tok);
+    if (m) { out.alpha = clamp(parseFloat(m[1]), 0.05, 1); continue; }
+  }
+  return out;
+}
+
+/** 圆弧采样（角度制，逆时针为正） */
+function arcPts(cx, cy, r, a1, a2, n) {
+  const A1 = a1 * Math.PI / 180, A2 = a2 * Math.PI / 180;
+  const steps = clamp(Math.round(Math.abs(A2 - A1) / (Math.PI * 2) * (n || 180)), 8, 720);
+  const out = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = A1 + (A2 - A1) * (i / steps);
+    out.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+  }
+  return out;
+}
+
+/** 三点定圆 */
+function circleFrom3(p1, p2, p3) {
+  const x1 = p1[0], y1 = p1[1], x2 = p2[0], y2 = p2[1], x3 = p3[0], y3 = p3[1];
+  const d = 2 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2));
+  if (Math.abs(d) < 1e-9) throw new Error('三点共线，画不出圆弧');
+  const cx = ((x1 * x1 + y1 * y1) * (y2 - y3) + (x2 * x2 + y2 * y2) * (y3 - y1) + (x3 * x3 + y3 * y3) * (y1 - y2)) / d;
+  const cy = ((x1 * x1 + y1 * y1) * (x3 - x2) + (x2 * x2 + y2 * y2) * (x1 - x3) + (x3 * x3 + y3 * y3) * (x2 - x1)) / d;
+  return { cx, cy, r: Math.hypot(x1 - cx, y1 - cy) };
+}
+
+const norm360 = d => ((d % 360) + 360) % 360;
+
+/** 解析一条作图痕迹 → 数据坐标点列 */
+function traceGeom(spec, p, X, Y) {
+  const { type, args } = parseSpec(spec);
+  const num = (i, name) => {
+    const v = parseFloat(args[i]);
+    if (!isFinite(v)) throw new Error(name + ' 需要数值');
+    return v;
+  };
+  const reach = Math.hypot(p.xmax - p.xmin, p.ymax - p.ymin) * 3;
+  switch (type) {
+    case 'arc':
+      return arcPts(num(0, 'cx'), num(1, 'cy'), num(2, 'r'), num(3, 'a1'), num(4, 'a2'));
+
+    case 'circle': {
+      const r = num(2, 'r');
+      if (!(r > 1e-9)) throw new Error('circle 半径要大于 0');
+      return arcPts(num(0, 'cx'), num(1, 'cy'), r, 0, 360);
+    }
+
+    case 'circle2': {
+      const cx = num(0, 'cx'), cy = num(1, 'cy'), px = num(2, 'px'), py = num(3, 'py');
+      const r = Math.hypot(px - cx, py - cy);
+      if (!(r > 1e-9)) throw new Error('circle2 的两点不能重合');
+      return arcPts(cx, cy, r, 0, 360);
+    }
+
+    case 'arc2': {
+      const cx = num(0, 'cx'), cy = num(1, 'cy'), px = num(2, 'px'), py = num(3, 'py');
+      const r = Math.hypot(px - cx, py - cy);
+      if (!(r > 1e-9)) throw new Error('arc2 的两点不能重合');
+      return arcPts(cx, cy, r, num(4, 'a1'), num(5, 'a2'));
+    }
+
+    case 'arc3': case 'circumarc': {
+      const p1 = [num(0, 'x1'), num(1, 'y1')];
+      const p2 = [num(2, 'x2'), num(3, 'y2')];
+      const p3 = [num(4, 'x3'), num(5, 'y3')];
+      const c = circleFrom3(p1, p2, p3);
+      const a1 = Math.atan2(p1[1] - c.cy, p1[0] - c.cx) * 180 / Math.PI;
+      const am = Math.atan2(p2[1] - c.cy, p2[0] - c.cx) * 180 / Math.PI;
+      const a3 = Math.atan2(p3[1] - c.cy, p3[0] - c.cx) * 180 / Math.PI;
+      const s13 = norm360(a3 - a1), sm = norm360(am - a1);
+      return (s13 > 1e-6 && sm < s13)
+        ? arcPts(c.cx, c.cy, c.r, a1, a1 + s13)
+        : arcPts(c.cx, c.cy, c.r, a3, a3 + norm360(a1 - a3));
+    }
+
+    case 'seg': case 'segment':
+      return [[num(0, 'x1'), num(1, 'y1')], [num(2, 'x2'), num(3, 'y2')]];
+
+    case 'ray': {
+      const x1 = num(0, 'x1'), y1 = num(1, 'y1');
+      const dx = num(2, 'x2') - x1, dy = num(3, 'y2') - y1;
+      const L = Math.hypot(dx, dy);
+      if (!(L > 1e-9)) throw new Error('ray 的两点不能重合');
+      return [[x1, y1], [x1 + dx / L * reach, y1 + dy / L * reach]];
+    }
+
+    case 'line': {
+      const x1 = num(0, 'x1'), y1 = num(1, 'y1');
+      const dx = num(2, 'x2') - x1, dy = num(3, 'y2') - y1;
+      const L = Math.hypot(dx, dy);
+      if (!(L > 1e-9)) throw new Error('line 的两点不能重合');
+      return [[x1 - dx / L * reach, y1 - dy / L * reach], [x1 + dx / L * reach, y1 + dy / L * reach]];
+    }
+
+    case 'poly': case 'tri': case 'triangle': {
+      const nums = args.map(Number);
+      if (nums.length < 4 || nums.length % 2 !== 0) throw new Error('poly 需要偶数个坐标，如 poly(0,0, 2,0, 1,3)');
+      const out = [];
+      for (let i = 0; i < nums.length; i += 2) out.push([nums[i], nums[i + 1]]);
+      out.push(out[0]);
+      return out;
+    }
+
+    case 'angle': {
+      const vx = num(0, 'vx'), vy = num(1, 'vy');
+      const a1 = Math.atan2(num(3, 'ay') - vy, num(2, 'ax') - vx) * 180 / Math.PI;
+      const a2 = Math.atan2(num(5, 'by') - vy, num(4, 'bx') - vx) * 180 / Math.PI;
+      const r = args.length > 6 ? num(6, 'r') : 0.7;
+      let diff = a2 - a1;
+      while (diff > 180) diff -= 360;
+      while (diff < -180) diff += 360;
+      return arcPts(vx, vy, r, a1, a1 + diff);
+    }
+
+    case 'right': case 'square': case 'rightangle':
+      return rightAnglePts(
+        num(0, 'vx'), num(1, 'vy'), num(2, 'ax'), num(3, 'ay'), num(4, 'bx'), num(5, 'by'),
+        args.length > 6 ? num(6, 'size') : 13, X, Y
+      );
+
+    default:
+      throw new Error('未知痕迹类型：' + type +
+        '（可用 arc / circle / circle2 / arc2 / arc3 / seg / ray / line / poly / angle / right）');
+  }
+}
+
+function buildScene(p) {
+  const W = p.width, H = p.height, pad = p.pad;
+  const iw = W - pad * 2, ih = H - pad * 2;
+  const sx = iw / (p.xmax - p.xmin), sy = ih / (p.ymax - p.ymin);
+  const X = x => pad + (x - p.xmin) * sx;
+  const Y = y => pad + (p.ymax - y) * sy;
+  const rect = { x0: pad, y0: pad, x1: pad + iw, y1: pad + ih };
+  const S = [];
+  const errors = [];
+
+  const stepX = p.gridStepX || niceStep(p.xmax - p.xmin, clamp(Math.round(iw / 78), 3, 16));
+  const stepY = p.gridStepY || niceStep(p.ymax - p.ymin, clamp(Math.round(ih / 72), 3, 12));
+
+  const pushText = (x, y, s, opt = {}) => S.push({
+    t: 'text', x, y, s: String(s),
+    size: opt.size || 13,
+    fill: opt.fill || p.textColor,
+    anchor: opt.anchor || 'middle',
+    baseline: opt.baseline || 'middle',
+    italic: !!opt.italic,
+    weight: opt.weight || 400,
+    rotate: opt.rotate || 0
+  });
+
+  // --- 背景 ---
+  S.push({ t: 'rect', x: 0, y: 0, w: W, h: H, fill: p.bg });
+
+  // --- 网格（默认不绘制）---
+  if (p.grid) {
+    const kx0 = Math.ceil(p.xmin / stepX), kx1 = Math.floor(p.xmax / stepX);
+    for (let k = kx0; k <= kx1; k++) {
+      if (k === 0) continue;
+      const px = X(k * stepX);
+      S.push({ t: 'line', x1: px, y1: rect.y0, x2: px, y2: rect.y1, stroke: p.gridColor, w: 1, dash: null });
+    }
+    const ky0 = Math.ceil(p.ymin / stepY), ky1 = Math.floor(p.ymax / stepY);
+    for (let k = ky0; k <= ky1; k++) {
+      if (k === 0) continue;
+      const py = Y(k * stepY);
+      S.push({ t: 'line', x1: rect.x0, y1: py, x2: rect.x1, y2: py, stroke: p.gridColor, w: 1, dash: null });
+    }
+  }
+
+  // --- 尺规作图痕迹（最底层，位于阴影/坐标轴/曲线之下）---
+  p.traces.forEach((item) => {
+    const st = parseTraceStyle(item.style);
+    const color = item.color || '#94a3b8';
+    try {
+      const data = traceGeom(item.main, p, X, Y);
+      const big = 1e5;
+      const pts = data.__px ? data : data.map(([x, y]) => [
+        X(clamp(x, p.xmin - big, p.xmax + big)),
+        Y(clamp(y, p.ymin - big, p.ymax + big))
+      ]);
+      const w = st.w != null ? st.w : Math.max(0.9, p.lineWidth * 0.5);
+      const segs = clipPolyline(pts, rect);
+      for (const seg of segs) {
+        if (seg.length > 1) {
+          S.push({
+            t: 'poly', pts: seg, stroke: color, w,
+            dash: st.dash, alpha: st.alpha, cap: 'round', join: 'round'
+          });
+        }
+      }
+      if (item.label && segs.length) {
+        const mid = midOfPolyline(segs[0]);
+        if (mid && mid[0] > rect.x0 && mid[0] < rect.x1 && mid[1] > rect.y0 && mid[1] < rect.y1) {
+          pushText(mid[0] + mid[2] * 9, mid[1] + mid[3] * 9, item.label, { size: 11.5, fill: color, anchor: 'middle' });
+        }
+      }
+    } catch (e) {
+      errors.push('痕迹「' + item.main + '」：' + e.message);
+    }
+  });
+
+  // --- 阴影区域（在坐标轴与曲线之下）---
+  p.shade.forEach((item, i) => {
+    const color = item.color || PALETTE[i % PALETTE.length];
+    const styleRaw = (item.style || 'solid').toLowerCase().split(':');
+    const styleName = SHADE_STYLES.includes(styleRaw[0]) ? styleRaw[0] : 'solid';
+    const aOverride = styleRaw[1] !== undefined ? clamp(parseFloat(styleRaw[1]), 0.05, 1) : null;
+    try {
+      const data = buildRegion(item.main, p);
+      const pts = clipPolygonRect(data.map(([x, y]) => [X(x), Y(y)]), rect);
+      if (pts.length < 3) return;
+      S.push({
+        t: 'shade', pts, style: styleName, color,
+        alpha: aOverride !== null ? aOverride : 0.9,
+        fillAlpha: aOverride !== null ? aOverride : 0.22,
+        spacing: p.hatchSpacing
+      });
+      if (item.label) {
+        const c = centroidOf(pts);
+        pushText(c[0], c[1], item.label, { size: 12.5, fill: color, anchor: 'middle', weight: 600 });
+      }
+    } catch (e) {
+      errors.push('阴影「' + item.main + '」：' + e.message);
+    }
+  });
+
+  // --- 坐标轴 ---
+  const hasXAxis = p.ymin <= 0 && p.ymax >= 0;
+  const hasYAxis = p.xmin <= 0 && p.xmax >= 0;
+  const axisPy = hasXAxis ? Y(0) : rect.y1;
+  const axisPx = hasYAxis ? X(0) : rect.x0;
+
+  if (p.axis) {
+    if (hasXAxis) {
+      S.push({ t: 'line', x1: rect.x0, y1: axisPy, x2: rect.x1, y2: axisPy, stroke: p.axisColor, w: 1.6, dash: null });
+      const a = 9;
+      S.push({ t: 'poly', closed: true, fill: p.axisColor, pts: [[rect.x1, axisPy], [rect.x1 - a, axisPy - a * 0.42], [rect.x1 - a, axisPy + a * 0.42]] });
+    }
+    if (hasYAxis) {
+      S.push({ t: 'line', x1: axisPx, y1: rect.y1, x2: axisPx, y2: rect.y0, stroke: p.axisColor, w: 1.6, dash: null });
+      const a = 9;
+      S.push({ t: 'poly', closed: true, fill: p.axisColor, pts: [[axisPx, rect.y0], [axisPx - a * 0.42, rect.y0 + a], [axisPx + a * 0.42, rect.y0 + a]] });
+    }
+  }
+
+  // --- 刻度与数字 ---
+  if (p.ticks) {
+    const tickLen = 4;
+    const kx0 = Math.ceil(p.xmin / stepX), kx1 = Math.floor(p.xmax / stepX);
+    for (let k = kx0; k <= kx1; k++) {
+      const v = k * stepX;
+      if (k === 0) continue;
+      const px = X(v);
+      const onAxis = hasXAxis;
+      const baseY = onAxis ? axisPy : rect.y1 - 1;
+      S.push({ t: 'line', x1: px, y1: baseY - tickLen, x2: px, y2: baseY + tickLen, stroke: p.axisColor, w: 1.2, dash: null });
+      pushText(px, onAxis ? baseY + 15 : baseY - 12, fmtNum(v, stepX), { size: 12.5, baseline: 'middle' });
+    }
+    const ky0 = Math.ceil(p.ymin / stepY), ky1 = Math.floor(p.ymax / stepY);
+    for (let k = ky0; k <= ky1; k++) {
+      const v = k * stepY;
+      if (k === 0) continue;
+      const py = Y(v);
+      const baseX = hasYAxis ? axisPx : rect.x0 + 1;
+      S.push({ t: 'line', x1: baseX - tickLen, y1: py, x2: baseX + tickLen, y2: py, stroke: p.axisColor, w: 1.2, dash: null });
+      const flip = hasYAxis && (baseX - 8 < rect.x0 + 20);
+      pushText(flip ? baseX + 9 : baseX - 9, py, fmtNum(v, stepY), { size: 12.5, anchor: flip ? 'start' : 'end' });
+    }
+    if (hasXAxis && hasYAxis) {
+      pushText(axisPx - 8, axisPy + 14, 'O', { size: 13, anchor: 'end', italic: true });
+    }
+  }
+
+  // --- 虚线 / 对称轴 ---
+  p.dashes.forEach((item, i) => {
+    const color = item.color || '#6b7280';
+    try {
+      const { A, B, C } = parseLinear(item.main);
+      let pts;
+      if (Math.abs(B) > 1e-12) {
+        pts = [[rect.x0, Y((C - A * (p.xmin)) / B)], [rect.x1, Y((C - A * (p.xmax)) / B)]];
+      } else {
+        const px = X(C / A);
+        pts = [[px, rect.y0], [px, rect.y1]];
+      }
+      const c = clipSeg(pts[0][0], pts[0][1], pts[1][0], pts[1][1], rect);
+      if (c) {
+        S.push({ t: 'line', x1: c[0][0], y1: c[0][1], x2: c[1][0], y2: c[1][1], stroke: color, w: 1.5, dash: [7, 5] });
+        if (item.label) {
+          const midY = (c[0][1] + c[1][1]) / 2;
+          const tx = Math.abs(B) <= 1e-12 ? c[0][0] + 7 : c[0][0] + 7;
+          pushText(tx, midY, item.label, { size: 12.5, fill: color, anchor: 'start' });
+        }
+      }
+    } catch (e) {
+      errors.push('虚线「' + item.main + '」：' + e.message);
+    }
+  });
+
+  // --- 函数曲线 ---
+  const N = clamp(Math.round(W * 1.6), 600, 6000);
+  p.fns.forEach((item, i) => {
+    const color = item.color || PALETTE[i % PALETTE.length];
+    let f;
+    try {
+      f = compile(item.main, ['x']);
+    } catch (e) {
+      errors.push('函数「' + item.main + '」：' + e.message);
+      return;
+    }
+    let prevY = null;
+    let cur = [];
+    const segs = [];
+    let firstPt = null;
+    for (let s = 0; s <= N; s++) {
+      const x = p.xmin + (p.xmax - p.xmin) * (s / N);
+      let y;
+      try { y = f({ x }); } catch (e) { y = NaN; }
+      if (!isFinite(y)) {
+        if (cur.length > 1) segs.push(cur);
+        cur = [];
+        prevY = null;
+        continue;
+      }
+      const px = X(x);
+      let py = Y(y);
+      py = clamp(py, -1e6, 1e6);
+      if (prevY !== null) {
+        const outTopA = prevY > p.ymax, outTopB = y > p.ymax;
+        const outBotA = prevY < p.ymin, outBotB = y < p.ymin;
+        if ((outTopA && outBotB) || (outBotA && outTopB)) {
+          if (cur.length > 1) segs.push(cur);
+          cur = [];
+        }
+      }
+      cur.push([px, py]);
+      prevY = y;
+    }
+    if (cur.length > 1) segs.push(cur);
+
+    let labelAnchor = null;
+    for (const seg of segs) {
+      for (const cp of clipPolyline(seg, rect)) {
+        if (cp.length > 1) {
+          S.push({ t: 'poly', pts: cp, stroke: color, w: p.lineWidth, dash: null, cap: 'round', join: 'round' });
+          if (!labelAnchor) labelAnchor = cp[cp.length - 1];
+        }
+      }
+    }
+    if (item.label && labelAnchor) {
+      const right = labelAnchor[0] > rect.x1 - 60;
+      pushText(labelAnchor[0] + (right ? -6 : 6), labelAnchor[1] - 10, item.label, {
+        size: 12.5, fill: color, anchor: right ? 'end' : 'start'
+      });
+    }
+  });
+
+  // --- 图形（描边 / 可选填充）---
+  p.shapes.forEach((item, i) => {
+    const color = item.color || PALETTE[(i + 2) % PALETTE.length];
+    const style = (item.style || '').toLowerCase().split(':')[0];
+    try {
+      const full = shapePoints(item.main, p, X, Y);
+      const isClosed = full.length > 2 && full[0][0] === full[full.length - 1][0] && full[0][1] === full[full.length - 1][1];
+      if (style === 'solid' || style === 'fill' || style === 'area') {
+        const filled = clipPolygonRect(full, rect);
+        if (filled.length >= 3) {
+          S.push({ t: 'shade', pts: filled, style: 'solid', color, fillAlpha: 0.16, alpha: 0.9, spacing: p.hatchSpacing });
+        }
+      }
+      let labelPt = null;
+      for (const seg of clipPolyline(full, rect)) {
+        if (seg.length > 1) {
+          S.push({ t: 'poly', pts: seg, stroke: color, w: Math.max(1.2, p.lineWidth * 0.85), dash: null, cap: 'round', join: 'round' });
+          if (!labelPt) labelPt = midOfPolyline(seg);
+        }
+      }
+      if (item.label) {
+        const raw = isClosed ? centroidOf(full) : (labelPt || centroidOf(full));
+        const c = isClosed || !labelPt ? [raw[0], raw[1], 0, -1] : raw;
+        const lx = c[0] + c[2] * 10, ly = c[1] + c[3] * 10;
+        if (lx > rect.x0 + 4 && lx < rect.x1 - 4 && ly > rect.y0 + 4 && ly < rect.y1 - 4) {
+          pushText(lx, ly, item.label, { size: 12.5, fill: color, anchor: 'middle', weight: 600 });
+        }
+      }
+    } catch (e) {
+      errors.push('图形「' + item.main + '」：' + e.message);
+    }
+  });
+
+  // --- 点 ---
+  p.points.forEach((item, i) => {
+    const nums = item.main.split(/[,\s]+/).map(Number).filter(n => isFinite(n));
+    if (nums.length < 2) { errors.push('点「' + item.main + '」缺少 x 或 y 坐标'); return; }
+    const px = X(nums[0]), py = Y(nums[1]);
+    const color = item.color || '#111827';
+    const r = p.pointRadius;
+    S.push({ t: 'circle', cx: px, cy: py, r, fill: color, stroke: p.bg === 'transparent' ? '#ffffff' : '#ffffff', w: 1.6 });
+    const label = item.label;
+    if (label) {
+      const right = px > rect.x1 - 70;
+      const below = py < rect.y0 + 22;
+      pushText(px + (right ? -9 : 9), py + (below ? 14 : -11), label, {
+        size: 13, fill: color, anchor: right ? 'end' : 'start'
+      });
+    }
+  });
+
+  // --- 轴标签 / 标题 ---
+  if (p.xlabel) {
+    pushText(rect.x1 - 2, (hasXAxis ? axisPy : rect.y1) + 32, p.xlabel, { size: 14, italic: true, anchor: 'end' });
+  }
+  if (p.ylabel) {
+    pushText(rect.x0 + 6, rect.y0 + 14, p.ylabel, { size: 14, italic: true, anchor: 'start' });
+  }
+  if (p.title) {
+    pushText(W / 2, rect.y0 + 16, p.title, { size: 16, weight: 600, anchor: 'middle' });
+  }
+
+  return { scene: S, width: W, height: H, bg: p.bg, errors };
+}
+
+/* =========================================================================
+ * 4. 渲染后端：Canvas / SVG
+ * ========================================================================= */
+function drawEl(ctx, e) {
+  switch (e.t) {
+    case 'rect':
+      ctx.fillStyle = e.fill;
+      ctx.fillRect(e.x, e.y, e.w, e.h);
+      break;
+    case 'line':
+      ctx.save();
+      ctx.strokeStyle = e.stroke;
+      ctx.lineWidth = e.w;
+      ctx.setLineDash(e.dash || []);
+      ctx.beginPath();
+      ctx.moveTo(e.x1, e.y1);
+      ctx.lineTo(e.x2, e.y2);
+      ctx.stroke();
+      ctx.restore();
+      break;
+    case 'poly': {
+      if (!e.pts || e.pts.length < 2) break;
+      ctx.save();
+      if (e.alpha != null) ctx.globalAlpha = e.alpha;
+      ctx.beginPath();
+      ctx.moveTo(e.pts[0][0], e.pts[0][1]);
+      for (let i = 1; i < e.pts.length; i++) ctx.lineTo(e.pts[i][0], e.pts[i][1]);
+      if (e.closed) ctx.closePath();
+      if (e.fill) { ctx.fillStyle = e.fill; ctx.fill(); }
+      if (e.stroke) {
+        ctx.strokeStyle = e.stroke;
+        ctx.lineWidth = e.w;
+        ctx.lineJoin = e.join || 'round';
+        ctx.lineCap = e.cap || 'round';
+        ctx.setLineDash(e.dash || []);
+        ctx.stroke();
+      }
+      ctx.restore();
+      break;
+    }
+    case 'shade': {
+      if (!e.pts || e.pts.length < 3) break;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(e.pts[0][0], e.pts[0][1]);
+      for (let i = 1; i < e.pts.length; i++) ctx.lineTo(e.pts[i][0], e.pts[i][1]);
+      ctx.closePath();
+      ctx.clip();
+      const bb = bboxOf(e.pts);
+      const angles = e.style === 'cross' ? [45, 135]
+        : e.style === 'vertical' ? [90]
+          : e.style === 'horizontal' ? [0] : [45];
+      if (e.style === 'dots') {
+        ctx.fillStyle = rgba(e.color, e.alpha);
+        for (const d of dotPts(bb, e.spacing)) {
+          ctx.beginPath();
+          ctx.arc(d[0], d[1], 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (e.style === 'solid') {
+        ctx.fillStyle = rgba(e.color, e.fillAlpha);
+        ctx.fillRect(bb.x0, bb.y0, bb.x1 - bb.x0, bb.y1 - bb.y0);
+      } else {
+        ctx.strokeStyle = rgba(e.color, e.alpha);
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        for (const ang of angles) {
+          for (const s of hatchSegs(bb, e.spacing, ang)) {
+            ctx.moveTo(s[0][0], s[0][1]);
+            ctx.lineTo(s[1][0], s[1][1]);
+          }
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      break;
+    }
+    case 'circle':
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(e.cx, e.cy, e.r, 0, Math.PI * 2);
+      if (e.fill) { ctx.fillStyle = e.fill; ctx.fill(); }
+      if (e.stroke) { ctx.strokeStyle = e.stroke; ctx.lineWidth = e.w || 1; ctx.stroke(); }
+      ctx.restore();
+      break;
+    case 'text':
+      ctx.save();
+      ctx.font = `${e.italic ? 'italic ' : ''}${e.weight || 400} ${e.size}px ${SERIF}`;
+      ctx.fillStyle = e.fill;
+      ctx.textAlign = e.anchor || 'start';
+      ctx.textBaseline = e.baseline || 'alphabetic';
+      if (e.rotate) {
+        ctx.translate(e.x, e.y);
+        ctx.rotate(e.rotate * Math.PI / 180);
+        ctx.fillText(e.s, 0, 0);
+      } else {
+        ctx.fillText(e.s, e.x, e.y);
+      }
+      ctx.restore();
+      break;
+  }
+}
+
+function paintCanvas(canvas, built, scale) {
+  const W = built.width, H = built.height;
+  canvas.width = Math.max(1, Math.round(W * scale));
+  canvas.height = Math.max(1, Math.round(H * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  for (const e of built.scene) drawEl(ctx, e);
+  return canvas;
+}
+
+function sceneToSVG(built) {
+  const W = built.width, H = built.height;
+  let seq = 0;
+  const head = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  const parts = [head, `<rect width="${W}" height="${H}" fill="${built.bg}"/>`];
+  for (const e of built.scene) {
+    switch (e.t) {
+      case 'shade': {
+        if (!e.pts || e.pts.length < 3) break;
+        const id = 'sh' + (seq++);
+        const d = e.pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join(' ') + ' Z';
+        const bb = bboxOf(e.pts);
+        const angles = e.style === 'cross' ? [45, 135]
+          : e.style === 'vertical' ? [90]
+            : e.style === 'horizontal' ? [0] : [45];
+        parts.push(`<defs><clipPath id="${id}"><path d="${d}"/></clipPath></defs>`);
+        let inner = '';
+        if (e.style === 'dots') {
+          inner = dotPts(bb, e.spacing).map(pt =>
+            `<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="1.1" fill="${e.color}" fill-opacity="${e.alpha}"/>`
+          ).join('');
+        } else if (e.style === 'solid') {
+          inner = `<rect x="${bb.x0.toFixed(1)}" y="${bb.y0.toFixed(1)}" width="${(bb.x1 - bb.x0).toFixed(1)}" height="${(bb.y1 - bb.y0).toFixed(1)}" fill="${e.color}" fill-opacity="${e.fillAlpha}"/>`;
+        } else {
+          let dd = '';
+          for (const ang of angles) {
+            for (const s of hatchSegs(bb, e.spacing, ang)) {
+              dd += `M${s[0][0].toFixed(1)} ${s[0][1].toFixed(1)}L${s[1][0].toFixed(1)} ${s[1][1].toFixed(1)}`;
+            }
+          }
+          inner = `<path d="${dd}" stroke="${e.color}" stroke-opacity="${e.alpha}" stroke-width="1.1" fill="none"/>`;
+        }
+        parts.push(`<g clip-path="url(#${id})">${inner}</g>`);
+        break;
+      }
+      case 'rect':
+        parts.push(`<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="${e.fill}"/>`);
+        break;
+      case 'line':
+        parts.push(`<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="${e.stroke}" stroke-width="${e.w}"${e.dash ? ` stroke-dasharray="${e.dash.join(' ')}"` : ''} stroke-linecap="round"/>`);
+        break;
+      case 'poly': {
+        if (!e.pts || e.pts.length < 2) break;
+        const d = e.pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join(' ');
+        const fill = e.fill || 'none';
+        const stroke = e.stroke ? ` stroke="${e.stroke}" stroke-width="${e.w}" stroke-linejoin="${e.join || 'round'}" stroke-linecap="${e.cap || 'round'}"${e.alpha != null ? ` stroke-opacity="${e.alpha}"` : ''}` : '';
+        parts.push(`<path d="${d}${e.closed ? ' Z' : ''}" fill="${fill}"${stroke}${e.dash ? ` stroke-dasharray="${e.dash.join(' ')}"` : ''}/>`);
+        break;
+      }
+      case 'circle':
+        parts.push(`<circle cx="${e.cx}" cy="${e.cy}" r="${e.r}" fill="${e.fill || 'none'}"${e.stroke ? ` stroke="${e.stroke}" stroke-width="${e.w || 1}"` : ''}/>`);
+        break;
+      case 'text': {
+        const baseMap = { middle: 'central', top: 'text-before-edge', bottom: 'text-after-edge', alphabetic: 'auto' };
+        const bl = e.baseline || 'alphabetic';
+        const transform = e.rotate ? ` transform="rotate(${e.rotate} ${e.x} ${e.y})"` : '';
+        parts.push(`<text x="${e.x}" y="${e.y}" font-family='${SERIF}' font-size="${e.size}" fill="${e.fill}" text-anchor="${e.anchor || 'start'}" dominant-baseline="${baseMap[bl] || 'auto'}"${e.italic ? ' font-style="italic"' : ''}${e.weight && e.weight !== 400 ? ` font-weight="${e.weight}"` : ''}${transform}>${escapeXml(e.s)}</text>`);
+        break;
+      }
+    }
+  }
+  parts.push('</svg>');
+  return parts.join('\n');
+}
+
+function svgToDataURI(svg) {
+  const b64 = btoa(unescape(encodeURIComponent(svg)));
+  return 'data:image/svg+xml;base64,' + b64;
+}
+
+/* 对外 API */
+const MathPlot = {
+  paramsFromQuery,
+  build: buildScene,
+  render(p) {
+    const built = buildScene(p);
+    const canvas = document.createElement('canvas');
+    paintCanvas(canvas, built, p.scale || 2);
+    return {
+      canvas,
+      svg: sceneToSVG(built),
+      png: canvas.toDataURL('image/png'),
+      errors: built.errors
+    };
+  },
+  svg(p) { return sceneToSVG(buildScene(p)); },
+  png(p) {
+    const built = buildScene(p);
+    const canvas = document.createElement('canvas');
+    paintCanvas(canvas, built, p.scale || 2);
+    return canvas.toDataURL('image/png');
+  }
+};
+window.MathPlot = MathPlot;
+
+/* =========================================================================
+ * 5. 工作台 UI
+ * ========================================================================= */
+const $ = id => document.getElementById(id);
+
+function linesOf(id) { return $(id).value.split('\n'); }
+
+function formParams() {
+  const p = defaultParams();
+  p.width = clamp(parseNum($('w').value, 900), LIMITS.minSide, LIMITS.maxSide);
+  p.height = clamp(parseNum($('h').value, 600), LIMITS.minSide, LIMITS.maxSide);
+  p.scale = parseNum($('scale').value, 2);
+  p.grid = $('grid').checked;
+  p.ticks = $('ticks').checked;
+  p.axis = $('axis').checked;
+  p.lineWidth = clamp(parseNum($('lw').value, 2.2), 0.5, 12);
+
+  const a = [parseNum($('p1x').value, -10), parseNum($('p1y').value, -6)];
+  const b = [parseNum($('p2x').value, 10), parseNum($('p2y').value, 6)];
+  p.xmin = Math.min(a[0], b[0]); p.xmax = Math.max(a[0], b[0]);
+  p.ymin = Math.min(a[1], b[1]); p.ymax = Math.max(a[1], b[1]);
+  if (p.xmax <= p.xmin) p.xmax = p.xmin + 1;
+  if (p.ymax <= p.ymin) p.ymax = p.ymin + 1;
+
+  p.fns = parseItems(linesOf('fns'));
+  p.points = parseItems(linesOf('points'));
+  p.dashes = parseItems(linesOf('dashes'));
+  p.shade = parseItems(linesOf('shade'));
+  p.shapes = parseItems(linesOf('shapes'));
+  p.traces = parseItems(linesOf('traces'));
+  p.title = $('title').value.trim();
+  p.xlabel = $('xlabel').value.trim();
+  p.ylabel = $('ylabel').value.trim();
+  return applySizeLimits(p);
+}
+
+function itemsToSpec(items) {
+  return items.map(it => {
+    const f = [it.main, it.label || '', it.color || ''];
+    if (it.style) f.push(it.style);
+    while (f.length > 1 && !f[f.length - 1]) f.pop();
+    return f.join('|');
+  }).join(';');
+}
+
+function buildURL(p) {
+  const q = new URLSearchParams();
+  q.set('p1', `${p.xmin},${p.ymin}`);
+  q.set('p2', `${p.xmax},${p.ymax}`);
+  q.set('w', p.width);
+  q.set('h', p.height);
+  if (p.grid) q.set('grid', '1');
+  if (!p.axis) q.set('axis', '0');
+  if (!p.ticks) q.set('ticks', '0');
+  if (p.fns.length) q.set('fns', itemsToSpec(p.fns));
+  if (p.points.length) q.set('points', itemsToSpec(p.points));
+  if (p.dashes.length) q.set('dashes', itemsToSpec(p.dashes));
+  if (p.shade.length) q.set('shade', itemsToSpec(p.shade));
+  if (p.shapes.length) q.set('shapes', itemsToSpec(p.shapes));
+  if (p.traces.length) q.set('traces', itemsToSpec(p.traces));
+  if (p.title) q.set('title', p.title);
+  if (p.xlabel) q.set('xlabel', p.xlabel);
+  if (p.ylabel) q.set('ylabel', p.ylabel);
+  if (p.lineWidth !== 2.2) q.set('lw', p.lineWidth);
+  if (p.scale !== 2) q.set('scale', p.scale);
+  const base = location.origin + location.pathname;
+  return base + '?' + q.toString();
+}
+
+let lastBuilt = null;
+let lastParams = null;
+
+function rerender() {
+  const p = formParams();
+  lastParams = p;
+  let built;
+  try {
+    built = buildScene(p);
+  } catch (e) {
+    $('errBox').style.display = 'block';
+    $('errBox').textContent = e.message;
+    return;
+  }
+  lastBuilt = built;
+  const canvas = $('preview');
+  paintCanvas(canvas, built, Math.min(2, p.scale));
+  canvas.style.width = '';
+  canvas.style.maxWidth = '100%';
+
+  const err = $('errBox');
+  if (built.errors.length) {
+    err.style.display = 'block';
+    err.textContent = built.errors.map(trErr).join('\n');
+  } else {
+    err.style.display = 'none';
+  }
+
+  $('rangeHint').textContent = T('rangeHint', fmtNum(p.xmin, 1), fmtNum(p.xmax, 1), fmtNum(p.ymin, 1), fmtNum(p.ymax, 1));
+
+  const outW = Math.round(p.width * p.scale), outH = Math.round(p.height * p.scale);
+  $('pxInfo').innerHTML = T('pxInfo', outW, outH, p.scale, (outW * outH / 1e6).toFixed(1), p.scaleCapped);
+
+  const url = buildURL(p);
+  $('apiUrl').textContent = url;
+  $('apiUrl').dataset.url = url;
+
+  const embed = `<img src="${svgToDataURI(sceneToSVG(built))}" width="${p.width}" height="${p.height}" alt="math plot">`;
+  $('embedCode').value = embed;
+  $('embedCode').dataset.embed = embed;
+}
+
+/* 事件绑定 */
+['w', 'h', 'scale', 'grid', 'ticks', 'axis', 'p1x', 'p1y', 'p2x', 'p2y',
+  'fns', 'points', 'dashes', 'shade', 'shapes', 'title', 'xlabel', 'ylabel', 'lw']
+  .forEach(id => {
+    const el = $(id);
+    el.addEventListener('input', rerender);
+    el.addEventListener('change', rerender);
+  });
+
+['w', 'h'].forEach(id => {
+  $(id).addEventListener('input', () => { $('sizePreset').value = 'custom'; });
+});
+
+$('sizePreset').addEventListener('change', () => {
+  const v = $('sizePreset').value;
+  if (v === 'custom') return;
+  const [wv, hv] = v.split(',').map(Number);
+  if (isFinite(wv) && isFinite(hv)) {
+    $('w').value = wv;
+    $('h').value = hv;
+    rerender();
+  }
+});
+
+function copyText(text, okMsg) {
+  const done = () => toast(okMsg || T('toastCopied'));
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove(); done();
+    });
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove(); done();
+  }
+}
+
+$('btnCopyPrompt').addEventListener('click', () => {
+  copyText($('promptText').value, T('toastPromptCopied'));
+});
+
+document.querySelectorAll('[data-copy]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const el = $(btn.dataset.copy);
+    const text = el.dataset.url || el.dataset.embed || el.value || el.textContent;
+    copyText(text, T('toastCopied'));
+  });
+});
+
+$('btnCopy').addEventListener('click', () => {
+  copyText($('apiUrl').dataset.url || '', T('toastUrlCopied'));
+});
+
+function download(name, dataUrl) {
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+$('btnPng').addEventListener('click', () => {
+  if (!lastParams) return;
+  download('math-plot.png', MathPlot.png(lastParams));
+  toast(T('toastPng', Math.round(lastParams.width * lastParams.scale), Math.round(lastParams.height * lastParams.scale)));
+});
+
+$('btnSvg').addEventListener('click', () => {
+  if (!lastBuilt) return;
+  const svg = sceneToSVG(lastBuilt);
+  download('math-plot.svg', 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+  toast('SVG ✓');
+});
+
+/* 预设 */
+const PRESETS = {
+  parabola: {
+    w: 820, h: 820, p1x: -2, p1y: -3, p2x: 6, p2y: 5,
+    grid: false,
+    fns: 'x^2/2 - 2x + 1',
+    points: '2,-1 | 顶点\n0.586,0 | A\n3.414,0 | B',
+    dashes: 'x=2 | 对称轴',
+    title: 'y = ½x² − 2x + 1', xlabel: 'x', ylabel: 'y'
+  },
+  trig: {
+    w: 1000, h: 520, p1x: -2, p1y: -2.2, p2x: 8, p2y: 2.2,
+    grid: true,
+    fns: 'sin(x) | y = sin x\ncos(x) | y = cos x',
+    points: '',
+    dashes: 'y=0',
+    title: 'Trigonometric functions', xlabel: 'x', ylabel: 'y'
+  },
+  lines: {
+    w: 900, h: 600, p1x: -6, p1y: -6, p2x: 6, p2y: 6,
+    grid: true,
+    fns: '2x+1 | y = 2x + 1\n-x+4 | y = -x + 4',
+    points: '1,3 | 交点 (1,3)',
+    dashes: 'x=1',
+    title: '两条直线的交点', xlabel: 'x', ylabel: 'y'
+  },
+  circle: {
+    w: 760, h: 760, p1x: -6, p1y: -6, p2x: 6, p2y: 6,
+    grid: false,
+    fns: 'sqrt(16-x^2) | 上半圆\n-sqrt(16-x^2)',
+    points: '4,0 | (4,0)\n0,4 | (0,4)',
+    dashes: 'x=4 | 切线',
+    shade: '',
+    shapes: '',
+    title: '圆 x² + y² = 16', xlabel: 'x', ylabel: 'y'
+  },
+  area: {
+    w: 820, h: 760, p1x: -3, p1y: -2, p2x: 5, p2y: 6,
+    grid: false,
+    fns: 'x^2/2-2x+1 | y=½x²-2x+1\nx/2-0.5 | y=½x-½',
+    points: '2,-1 | 顶点',
+    dashes: 'x=2 | 对称轴',
+    shade: 'between(x^2/2-2x+1, x/2-0.5, 0.382, 3.618) | 面积 | #dc2626 | hatch\nunder(x^2/2-2x+1, -0.5, 0.382) | 阴影 | #2563eb | solid:0.25',
+    shapes: '',
+    title: '曲边区域与阴影面积', xlabel: 'x', ylabel: 'y'
+  },
+  triangle: {
+    w: 760, h: 620, p1x: -1, p1y: -1, p2x: 7, p2y: 5,
+    grid: false,
+    axis: false,
+    fns: '',
+    points: '0,0 | A\n5,0 | B\n1.5,3.5 | C',
+    dashes: '',
+    shade: 'poly(0,0, 5,0, 1.5,3.5) | △ABC | #2563eb | solid:0.18',
+    shapes: 'poly(0,0, 5,0, 1.5,3.5) |  | #1e293b\nangle(0,0, 5,0, 1.5,3.5, 0.9) |  | #dc2626\nseg(0,0, 2.5,1.75) | 中线 | #059669',
+    title: '三角形 ABC', xlabel: '', ylabel: ''
+  },
+  compass: {
+    w: 820, h: 720, p1x: -1.2, p1y: -1.0, p2x: 6.4, p2y: 6.0,
+    grid: false,
+    axis: false,
+    ticks: false,
+    fns: '',
+    points: '0,0 | O\n6,0 | A\n3,5.196 | B\n1.064,0.614 | P',
+    dashes: '',
+    shade: '',
+    shapes: 'seg(0,0, 6,0) | OA | #1e293b\nseg(0,0, 3,5.196) | OB | #1e293b\nray(0,0, 3,1.732) | 平分线 | #dc2626',
+    traces: 'arc2(0,0, 4,0, -8, 68)\narc(4,0, 3, 150, 192)\narc(2,3.464, 3, 232, 274)',
+    title: '尺规作图：作 ∠AOB 的平分线', xlabel: '', ylabel: ''
+  }
+};
+
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const pr = PRESETS[btn.dataset.preset];
+    if (!pr) return;
+    $('w').value = pr.w; $('h').value = pr.h;
+    $('p1x').value = pr.p1x; $('p1y').value = pr.p1y;
+    $('p2x').value = pr.p2x; $('p2y').value = pr.p2y;
+    $('grid').checked = !!pr.grid;
+    $('axis').checked = pr.axis === undefined ? true : !!pr.axis;
+    $('ticks').checked = pr.ticks === undefined ? true : !!pr.ticks;
+    $('fns').value = tok(pr.fns || '');
+    $('points').value = tok(pr.points || '');
+    $('dashes').value = tok(pr.dashes || '');
+    $('shade').value = tok(pr.shade || '');
+    $('shapes').value = tok(pr.shapes || '');
+    $('traces').value = tok(pr.traces || '');
+    $('sizePreset').value = 'custom';
+    $('title').value = tok(pr.title || '');
+    $('xlabel').value = pr.xlabel || '';
+    $('ylabel').value = pr.ylabel || '';
+    rerender();
+  });
+});
+
+/* =========================================================================
+ * 6. 启动：API 模式 / 工作台模式
+ * ========================================================================= */
+const README_URL = 'https://raw.githubusercontent.com/JimmyXiao2026/study/main/maths/README.md';
+
+/* 提示词语言：默认跟随界面语言，用户可在提示词卡片里手动切换（会记住） */
+let PROMPT_LANG = (function () {
+  try {
+    const v = localStorage.getItem('mathplot.promptLang');
+    if (v === 'zh' || v === 'en') return v;
+  } catch (e) { }
+  return LANG;
+})();
+
+function buildPrompt() {
+  const dict = PROMPT_LANG === 'zh' ? ZH : EN;
+  return dict.prompt(README_URL);
+}
+
+function setPromptLang(lang) {
+  PROMPT_LANG = lang === 'en' ? 'en' : 'zh';
+  try { localStorage.setItem('mathplot.promptLang', PROMPT_LANG); } catch (e) { }
+  const ta = $('promptText');
+  if (ta) ta.value = buildPrompt();
+  document.querySelectorAll('#promptLangSeg button').forEach(b => {
+    b.classList.toggle('on', b.dataset.plang === PROMPT_LANG);
+  });
+}
+
+document.querySelectorAll('#promptLangSeg button').forEach(b => {
+  b.addEventListener('click', () => setPromptLang(b.dataset.plang));
+});
+
+/** 英文环境下的默认示例文本 */
+function applyLocaleDefaults() {
+  if (LANG === 'zh') return;
+  $('points').value = '2,-1 | Vertex';
+  $('dashes').value = 'x=2 | Axis of symmetry';
+  $('shade').value = 'under(x^2/2-2x+1, -0.5, 2) | Area | #2563eb | hatch';
+}
+
+(function boot() {
+  const qs = new URLSearchParams(location.search);
+  const API_KEYS = ['p1', 'p2', 'range', 'fns', 'fn', 'points', 'pt', 'dashes', 'dash',
+    'shade', 'shades', 'fill', 'shapes', 'shape', 'figures', 'traces', 'trace', 'marks', 'compass',
+    'grid', 'title', 'xmin', 'xmax', 'ymin', 'ymax'];
+  const isApi = API_KEYS.some(k => qs.has(k));
+
+  if (!isApi) {
+    applyI18n();
+    applyLocaleDefaults();
+    setPromptLang(PROMPT_LANG);
+    rerender();
+    return;
+  }
+
+  applyI18n();
+  $('backPill').setAttribute('href', location.pathname);
+
+  document.body.classList.add('api');
+  const p = paramsFromQuery(qs);
+  const built = buildScene(p);
+  const canvas = $('apiCanvas');
+  const fmt = (qs.get('format') || 'png').toLowerCase();
+
+  if (fmt === 'svg') {
+    const holder = document.createElement('div');
+    holder.style.cssText = 'display:flex;justify-content:center;width:100%';
+    holder.innerHTML = sceneToSVG(built);
+    const svgEl = holder.querySelector('svg');
+    if (svgEl) { svgEl.style.maxWidth = '100%'; svgEl.style.height = 'auto'; }
+    canvas.replaceWith(holder);
+  } else {
+    paintCanvas(canvas, built, p.scale);
+    canvas.style.width = built.width + 'px';
+  }
+
+  if (!p.ui) $('backPill').style.display = 'none';
+
+  const dl = (qs.get('download') || '').toLowerCase();
+  const wantFile = (dl === '1' || dl === 'true' || dl === 'png' || dl === 'svg');
+  if (wantFile) {
+    const asSvg = (dl === 'svg') || (dl !== 'png' && fmt === 'svg');
+    setTimeout(() => {
+      const a = document.createElement('a');
+      const name = qs.get('filename') || 'math-plot';
+      if (asSvg) {
+        a.href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sceneToSVG(built));
+        a.download = name + '.svg';
+      } else {
+        a.href = MathPlot.png(p);
+        a.download = name + '.png';
+      }
+      document.body.appendChild(a); a.click(); a.remove();
+    }, 200);
+  }
+  window.__built = built;
+  window.__params = p;
+})();
+</script>
+</body>
+</html>

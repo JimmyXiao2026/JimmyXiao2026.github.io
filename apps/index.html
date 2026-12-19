@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>应用下载 · JimmyXiaoTest</title>
+<meta name="description" content="常用软件的官方下载直链：Windows、Linux、macOS、Android 分类，含 UU远程、AutoHotkey、爱思助手、Listen1 等，链接尽量指向官方发布页。" />
+<meta name="theme-color" content="#05060e" />
+<link rel="canonical" href="https://03456789.xyz/apps/" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://03456789.xyz/apps/" />
+<meta property="og:title" content="应用下载 · JimmyXiaoTest" />
+<meta property="og:description" content="常用软件的官方下载直链，按平台分类，全部免费。" />
+<meta property="og:locale" content="zh_CN" />
+<meta property="og:image" content="https://03456789.xyz/assets/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="应用下载 · JimmyXiaoTest" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="应用下载 · JimmyXiaoTest" />
+<meta name="twitter:description" content="常用软件的官方下载直链，按平台分类，全部免费。" />
+<meta name="twitter:image" content="https://03456789.xyz/assets/og.png" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F766E'/%3E%3Cpath d='M18 22h28M18 32h28M18 42h16' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Sora:wght@600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" />
+<style>
+  :root {
+    --bg: #05060e;
+    --glass: rgba(255, 255, 255, 0.05);
+    --glass-strong: rgba(255, 255, 255, 0.09);
+    --stroke: rgba(255, 255, 255, 0.10);
+    --stroke-strong: rgba(255, 255, 255, 0.18);
+    --text: #e8ecf8;
+    --text-dim: #9aa3bd;
+    --text-faint: #6b7390;
+    --accent: #8b7cf8;
+    --accent-2: #38bdf8;
+    --accent-3: #22d3ee;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.6;
+  }
+  .bg {
+    position: fixed; inset: 0; z-index: -1; overflow: hidden;
+    background: radial-gradient(ellipse 70% 55% at 50% -10%, rgba(139, 124, 248, 0.12), transparent 60%), var(--bg);
+  }
+  .blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .45; }
+  .blob-1 { width: 500px; height: 500px; right: -140px; top: -60px; background: radial-gradient(circle, #7c3aed, #4f46e5 60%, transparent 75%); animation: drift 16s ease-in-out infinite alternate; }
+  .blob-2 { width: 420px; height: 420px; left: -160px; top: 45%; background: radial-gradient(circle, #0ea5e9, #2563eb 60%, transparent 75%); opacity: .3; animation: drift 22s ease-in-out infinite alternate-reverse; }
+  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(-50px, 40px) scale(1.15); } }
+
+  .wrap { max-width: 860px; margin: 0 auto; padding: 44px 20px 64px; }
+
+  /* 标签栏 */
+  .tabs {
+    display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 26px;
+  }
+  .tab {
+    padding: 12px 20px; border-radius: 999px;
+    color: var(--text-dim); font-size: .9rem; text-decoration: none;
+    background: var(--glass); border: 1px solid var(--stroke);
+    transition: color .2s ease, border-color .2s ease, background .2s ease, transform .2s ease;
+  }
+  .tab:hover { color: var(--text); border-color: var(--stroke-strong); transform: translateY(-1px); }
+  .tab.active {
+    background: linear-gradient(135deg, rgba(139,124,248,.85), rgba(56,189,248,.75));
+    color: #fff; border-color: transparent;
+    box-shadow: 0 8px 20px rgba(139,124,248,.35);
+  }
+
+  .page-head { text-align: center; margin-bottom: 34px; }
+  .page-head h1 {
+    font-family: "Sora", "Noto Sans SC", system-ui, sans-serif;
+    font-size: clamp(1.6rem, 4.5vw, 2.2rem); font-weight: 700; letter-spacing: -.02em;
+    background: linear-gradient(180deg, #fff 30%, #b9c2e8);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .page-head p { color: var(--text-dim); font-size: .9rem; margin-top: 8px; }
+
+  .cards { display: grid; grid-template-columns: 1fr; gap: 14px; }
+
+  .card {
+    display: flex; align-items: center; gap: 18px;
+    padding: 20px 22px; border-radius: 20px;
+    background: var(--glass); border: 1px solid var(--stroke);
+    backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%);
+    transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.25), transparent);
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(139,124,248,.45);
+    box-shadow: 0 16px 40px rgba(0,0,0,.45);
+  }
+  .card.empty { justify-content: center; padding: 44px 22px; text-align: center; }
+  .card.empty p { color: var(--text-faint); font-size: .95rem; }
+  .card.loading p { color: var(--text-dim); }
+
+  .icon {
+    flex: none; width: 56px; height: 56px; border-radius: 15px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.06); border: 1px solid var(--stroke);
+  }
+  .icon svg { width: 30px; height: 30px; }
+
+  .info { flex: 1; min-width: 0; }
+  .info .row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .info h3 { font-family: "Sora", "Noto Sans SC", system-ui, sans-serif; font-size: 1.1rem; font-weight: 700; }
+  .info .ver { font-size: .88rem; color: var(--text-faint); }
+  .info p { color: var(--text-dim); font-size: .88rem; margin-top: 3px; }
+  .badge {
+    font-size: .72rem; padding: 3px 10px; border-radius: 999px;
+    background: rgba(56,189,248,.15); border: 1px solid rgba(56,189,248,.35);
+    color: var(--accent-2);
+  }
+
+  .btn {
+    flex: none; display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 22px; border-radius: 999px;
+    background: linear-gradient(135deg, rgba(139,124,248,.85), rgba(56,189,248,.75));
+    border: 1px solid rgba(255,255,255,.18); color: #fff;
+    font-size: .92rem; font-weight: 600; text-decoration: none; cursor: pointer;
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+  }
+  .btn svg { width: 16px; height: 16px; }
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.1); box-shadow: 0 10px 24px rgba(139,124,248,.35); }
+  .btn:active { transform: translateY(0); }
+  .btn.ghost {
+    background: var(--glass-strong); color: var(--text); border-color: var(--stroke-strong);
+    font-weight: 500;
+  }
+
+  .card .status { flex: none; text-align: right; }
+  .status .err { color: #fca5a5; font-size: .8rem; max-width: 200px; }
+
+  footer { margin-top: 40px; text-align: center; color: var(--text-faint); font-size: .82rem; }
+  footer a { color: var(--accent-2); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 600px) {
+    .card { flex-direction: column; align-items: flex-start; gap: 14px; }
+    .status { text-align: left; }
+    .btn { width: 100%; justify-content: center; }
+    .tab { padding: 12px 15px; font-size: .85rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+<noscript>
+  <style>#initial-loading { display: none; }</style>
+</noscript>
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.json" />
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+</div>
+
+<main class="wrap">
+
+  <nav class="tabs" id="tabs" aria-label="平台切换">
+    <a class="tab" href="#all" data-platform="all">All</a>
+    <a class="tab" href="#windows" data-platform="windows">Windows</a>
+    <a class="tab" href="#linux" data-platform="linux">Linux</a>
+    <a class="tab" href="#macos" data-platform="macos">MacOS</a>
+    <a class="tab" href="#android" data-platform="android">Android</a>
+  </nav>
+
+  <div class="page-head">
+    <h1 id="h1">应用下载</h1>
+    <p>常用软件收集 · 全部免费直链</p>
+  </div>
+
+  <section class="cards" id="cards" aria-live="polite" aria-busy="true">
+    <div class="card loading" id="initial-loading">
+      <div class="info"><p>正在加载 apps.yml…</p></div>
+    </div>
+    <noscript>
+      <div class="card empty">
+        <div class="info"><p>应用列表需要 JavaScript 才能渲染，请开启后刷新。</p></div>
+      </div>
+    </noscript>
+  </section>
+
+  <footer>
+    <a href="../index.html">← 返回首页</a>
+    <span style="margin:0 10px;opacity:.4">|</span>
+    Copyright 2026 JimmyXiaoTest
+  </footer>
+
+</main>
+
+<!-- YAML 解析库放到 body 末尾：页面先渲染，再加载 30KB 的解析器 -->
+<script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var ICONS = {
+    remote: '<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 11l4 2.5-4 2.5M12.5 13h4"/></svg>',
+    key: '<svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 8v8M15 8v8M9 12h6"/></svg>',
+    music: '<svg viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/><path d="M12 6v.5"/></svg>',
+    default: '<svg viewBox="0 0 24 24" fill="none" stroke="#8b7cf8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h6l-2 8 10-12h-6z"/></svg>',
+    dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>'
+  };
+
+  var PLATFORMS = ['all', 'windows', 'linux', 'macos', 'android'];
+  var data = null;
+
+  // 内置特殊软件：链接/文件名会随官方发布变化，不写在 apps.yml 里，逻辑固定在此处
+  var BUILTIN_APPS = [{
+    name: '爱思助手',
+    platform: 'windows',
+    version: '官网 64 位 · 最新版',
+    desc: '苹果设备管理工具，刷机、备份、应用管理一站式。若链接失效可到 i4.cn 官网获取新链接。',
+    url: 'https://url.i4.cn/bUjmeyaa',
+    icon: 'phone'
+  }, {
+    name: 'Listen1',
+    platform: 'windows',
+    version: 'GitHub 最新版…',
+    desc: '聚合音乐播放器，一站听遍网易云 / QQ / 酷狗 / 酷我 / B 站等平台。',
+    url: 'https://github.com/listen1/listen1_desktop/releases/latest',
+    icon: 'music',
+    dynamic: {
+      repo: 'listen1/listen1_desktop',
+      assetPattern: 'win_x64\\.exe$'
+    }
+  }];
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function currentPlatform() {
+    var h = (location.hash || '').replace('#', '');
+    return PLATFORMS.indexOf(h) >= 0 ? h : 'windows';
+  }
+
+  function platformLabel(id) {
+    var p = (data && data.platforms || []).filter(function (x) { return x.id === id; })[0];
+    return p ? p.label : id;
+  }
+
+  function render() {
+    var p = currentPlatform();
+    var cards = document.getElementById('cards');
+    cards.setAttribute('aria-busy', 'false');
+
+    var tabs = document.querySelectorAll('#tabs .tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle('active', tabs[i].getAttribute('data-platform') === p);
+    }
+
+    var title, h1;
+    if (p === 'all') { title = '全部应用下载'; h1 = title; }
+    else { title = platformLabel(p) + ' 应用下载'; h1 = title; }
+    document.title = title + ' · JimmyXiaoTest';
+    document.getElementById('h1').textContent = h1;
+
+    var list = data.apps.concat(BUILTIN_APPS).filter(function (a) { return p === 'all' || a.platform === p; });
+
+    if (!list.length) {
+      cards.innerHTML = '<div class="card empty"><div class="info"><p>该平台暂无收录应用，敬请期待。</p></div></div>';
+      return;
+    }
+
+    cards.innerHTML = list.map(function (a, idx) {
+      var badge = p === 'all' ? '<span class="badge">' + esc(platformLabel(a.platform)) + '</span>' : '';
+      var verId = 'ver-' + idx;
+      var dyn = a.dynamic;
+      var btn;
+      if (dyn) {
+        btn = '<a class="btn ghost" id="dyn-' + idx + '" href="' + esc(a.url) + '" target="_blank" rel="noopener">' + ICONS.dl + '查看最新版</a>';
+      } else {
+        btn = '<a class="btn" href="' + esc(a.url) + '" target="_blank" rel="noopener">' + ICONS.dl + '下载</a>';
+      }
+      return '<div class="card">'
+        + '<div class="icon">' + (ICONS[a.icon] || ICONS.default) + '</div>'
+        + '<div class="info">'
+        +   '<div class="row"><h3>' + esc(a.name) + '</h3>' + badge + '<span class="ver" id="' + verId + '">' + esc(a.version || '') + '</span></div>'
+        +   '<p>' + esc(a.desc || '') + '</p>'
+        + '</div>'
+        + '<div class="status">' + btn + '</div>'
+        + '</div>';
+    }).join('');
+
+    // dynamic：从 GitHub 拉最新版，更新版本号和直链
+    list.forEach(function (a, idx) {
+      if (!a.dynamic) return;
+      fetch('https://api.github.com/repos/' + a.dynamic.repo + '/releases/latest')
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var asset = (j.assets || []).filter(function (x) {
+            return new RegExp(a.dynamic.assetPattern, 'i').test(x.name);
+          })[0];
+          if (!asset) throw new Error('未找到匹配安装包');
+          var verEl = document.getElementById('ver-' + idx);
+          if (verEl && j.tag_name) verEl.textContent = j.tag_name + ' · 官方最新版';
+          var btn = document.getElementById('dyn-' + idx);
+          if (btn) {
+            btn.href = asset.browser_download_url;
+            btn.innerHTML = ICONS.dl + '下载';
+            btn.classList.remove('ghost');
+          }
+        })
+        .catch(function (e) {
+          var verEl = document.getElementById('ver-' + idx);
+          if (verEl) verEl.textContent = '获取版本失败';
+          var btn = document.getElementById('dyn-' + idx);
+          if (btn && btn.parentNode) {
+            var err = document.createElement('div');
+            err.className = 'err';
+            err.textContent = '自动获取失败：' + e.message + '，请点击按钮前往 Releases 手动下载';
+            btn.parentNode.appendChild(err);
+          }
+        });
+    });
+  }
+
+  function load() {
+    var cardsEl = document.getElementById('cards');
+    if (!window.jsyaml) {
+      cardsEl.setAttribute('aria-busy', 'false');
+      cardsEl.innerHTML = '<div class="card empty"><div class="info"><p>'
+        + 'YAML 解析库没能加载（可能被网络或插件拦截），应用列表暂时无法显示。</p></div></div>';
+      return;
+    }
+    fetch('apps.yml', { cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      })
+      .then(function (t) {
+        data = window.jsyaml.load(t);
+        if (!data || !data.apps) throw new Error('apps.yml 格式不正确');
+        render();
+      })
+      .catch(function (e) {
+        cardsEl.setAttribute('aria-busy', 'false');
+        cardsEl.innerHTML =
+          '<div class="card empty"><div class="info"><p>加载 apps.yml 失败：' + esc(e.message)
+          + '。本地 file:// 直接打开会被浏览器拦截，请用本地 HTTP 服务预览或直接访问线上地址。</p></div></div>';
+      });
+  }
+
+  window.addEventListener('hashchange', function () {
+    if (data) render();
+  });
+  load();
+})();
+</script>
+
+<script src="/assets/ban.js"></script>
+</body>
+</html>
